@@ -199,3 +199,26 @@ body,header,.list,.box,.mis,.nota{transition-property:background-color,border-co
 .marca{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:4px;color:var(--ink);text-decoration:none;font:800 clamp(19px,5.5vw,25px)/1.12 Manrope,sans-serif;letter-spacing:-.05em;white-space:nowrap}
 .marca strong{color:var(--gold);font-weight:inherit}
 @media (max-width:374px){.marca{gap:6px}.marca svg{width:32px}}
+
+/* ---------- Tipografía igual que el Misal y el Libro de oraciones ---------- */
+:root{--fu:"Manrope",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;--bold:740;--fdw:800;--fdls:-.037em}
+body{font-family:var(--fu);font-weight:500;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility;font-kerning:normal;font-variant-ligatures:common-ligatures;font-feature-settings:"kern","liga","onum" 0}
+b,strong{font-weight:var(--bold)}
+.vr b,.tx b{font-weight:var(--bold)}
+/* Títulos: grosor 800 y espaciado cerrado */
+.parte h1,.hero h1{font-weight:var(--fdw);letter-spacing:var(--fdls)}
+.parte h1{font-size:min(2rem,8.7vw);line-height:1.16}
+h3{font-weight:var(--fdw);font-size:min(1.72rem,8vw);line-height:1.21;letter-spacing:var(--fdls)}
+h2.lh{font-weight:var(--fdw);letter-spacing:var(--fdls)}
+.kk{font:600 12px/1 var(--fu);letter-spacing:.22em;text-transform:uppercase;color:var(--red);margin-bottom:12px}
+/* Texto: tamaño, interlineado y márgenes del Misal */
+.tx,.vr,.plan dd,.preg,.nota p,.circ .np p{line-height:1.62}
+.tx{margin:0 0 .85rem;text-wrap:pretty}
+.vr{margin:0 0 .6rem;text-wrap:pretty}
+.rub{font-size:calc(var(--fs) * .86);line-height:1.42;margin:1rem 0 .55rem;text-wrap:pretty}
+/* Signos ℣ ℟ con su grosor natural, como en el Misal */
+.sig{font-weight:400}
+.vr .sig{font-size:calc(var(--fs) * 1.08)}
+/* Botones y barras con la misma letra */
+.ht{font:760 16px/1.3 var(--fu);letter-spacing:-.01em}
+.tabs a{letter-spacing:-.01em}

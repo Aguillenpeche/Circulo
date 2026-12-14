@@ -39,12 +39,14 @@ const inicialPrep = (): Prep => {
     omitir: [],
     comentarios: {},
     notas: {},
-    fs: 18,
+    fs: 17.28,
     tema: 'blanco',
   });
   // La versión anterior guardaba '', 'dark' o 'light'.
   const tema: Tema = p.tema === 'dark' || p.tema === 'noche' ? 'noche' : p.tema === 'light' || p.tema === 'claro' ? 'claro' : 'blanco';
-  return { ...p, tema };
+  // Tamaños de la versión anterior → los equivalentes actuales.
+  const fs = ({ 16: 15.5, 18: 17.28, 21: 20, 24: 23 } as Record<number, number>)[p.fs] ?? p.fs;
+  return { ...p, tema, fs };
 };
 
 const hoy = () => {
@@ -674,11 +676,12 @@ function useHash() {
   return h;
 }
 
+// Mismo tamaño de texto que el Misal (1,08 rem = 17,28 px) y tres grados más.
 const TAM: [number, string][] = [
-  [16, 'A−'],
-  [18, 'A'],
-  [21, 'A+'],
-  [24, 'A++'],
+  [15.5, 'A−'],
+  [17.28, 'A'],
+  [20, 'A+'],
+  [23, 'A++'],
 ];
 const TEMAS: [Tema, string][] = [
   ['blanco', 'Blanco'],
