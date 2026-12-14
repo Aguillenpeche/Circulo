@@ -195,6 +195,7 @@ textarea:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--t
 body,header,.list,.box,.mis,.nota{transition-property:background-color,border-color,color;transition-duration:.3s}
 @media (prefers-reduced-motion:reduce){.vista,.panel,.fundido,.pn,.circ .np{animation:none!important}}
 
-/* Símbolo junto al nombre en la cabecera */
-.brand .simbolo{flex:none;width:30px;height:30px;object-fit:contain}
-.brand svg.simbolo{fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round}
+/* Logosímbolo de la cabecera, igual que el de la pantalla de arranque */
+.brand .logo{display:block;height:46px}
+.brand .logo svg{display:block;height:100%;width:auto}
+html[data-tema=noche] .brand .logo svg{filter:invert(1) hue-rotate(180deg) brightness(1.2)}
