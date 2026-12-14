@@ -11,6 +11,7 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 - **Examen** con las 33 preguntas, el Adiutorium, el Confíteor y el acto penitencial.
 - **Confíteor** según dirija o no un sacerdote, con la forma «tibi, pater / te, pater» para los asistentes.
 - **Preparar el Círculo**: notas para las partes II, IV, VI y VII, preguntas del examen que se omiten y comentarios a cada pregunta. Se guarda solo en el móvil de quien prepara.
+- **Mis notas**: quien asiste puede escribir notas en cada parte, con la fecha del Círculo. En la pestaña «Mis notas» están todas, ordenadas por fecha, con buscador y botón para copiarlas. Se guardan solo en su móvil.
 - **Tamaño de letra y fondo** (automático, noche o claro).
 
 ## Instalar en el móvil

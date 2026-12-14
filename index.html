@@ -127,7 +127,7 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .pn{position:fixed;left:0;right:0;bottom:calc(62px + var(--bot));z-index:15;background:var(--bg);border-top:1px solid var(--line);padding:8px max(14px,env(safe-area-inset-right)) 8px max(14px,env(safe-area-inset-left))}
 .pn button{min-height:42px!important}
 /* Pestañas inferiores, como en el Libro de oraciones */
-.tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:6px max(6px,env(safe-area-inset-left)) calc(4px + var(--bot));background-color:var(--bg);border-top:1px solid var(--line)}
+.tabs{position:fixed;z-index:20;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:6px max(6px,env(safe-area-inset-left)) calc(4px + var(--bot));background-color:var(--bg);border-top:1px solid var(--line)}
 .tabs a{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:50px;color:var(--soft);font:660 12px/1.2 Manrope,sans-serif;text-decoration:none;touch-action:manipulation}
 .tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .tabs a.on{color:var(--gold);font-weight:800}
@@ -145,6 +145,7 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 <nav class="tabs" aria-label="Secciones">
   <a href="#inicio" data-tab="inicio"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M7.5 8h9M5 21h14"/></svg><span>Círculo</span></a>
   <a href="#parte-5" data-tab="examen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2"/></svg><span>Examen</span></a>
+  <a href="#notas" data-tab="notas"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg><span>Mis notas</span></a>
   <a href="#preparar" data-tab="preparar"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5"/></svg><span>Preparar</span></a>
 </nav>
 <nav class="pn" id="pn" hidden aria-label="Partes del Círculo"><div class="in">
@@ -164,6 +165,30 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .chk.off span{color:var(--soft);text-decoration:line-through}
 .qc{grid-column:2;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:8px 10px;font-size:15px}
 .saved{color:var(--soft);font-size:13px;text-align:center;margin:12px 0}
+/* Notas personales de cada Círculo */
+.mis{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px 16px;margin:28px 0 8px}
+.mis h4{margin:0 0 2px;font-size:16px;display:flex;align-items:center;gap:8px}
+.mis h4 svg{width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.mis .fecha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--soft);font-size:14px;margin:4px 0 10px}
+.mis input[type=date],.nuevo input[type=date]{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px;color:var(--ink)}
+.mis textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:12px;font-size:16px;line-height:1.5;resize:vertical}
+.mis .ok{color:var(--soft);font-size:13px;min-height:18px;margin:6px 2px 0}
+.circ{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;overflow:hidden}
+.circ summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
+.circ summary::-webkit-details-marker{display:none}
+.circ summary b{flex:1;font-size:17px}
+.circ summary small{color:var(--soft);font-size:13px}
+.circ[open] summary{border-bottom:1px solid var(--line)}
+.circ .np{padding:12px 16px;border-top:1px solid var(--line)}
+.circ .np:first-of-type{border-top:0}
+.circ .np span{display:block;color:var(--gold);font-weight:800;font-size:13px;margin-bottom:4px}
+.circ .np p{margin:0;white-space:pre-wrap;font-size:var(--fs);line-height:1.55}
+.acc{display:flex;flex-wrap:wrap;gap:8px;padding:12px 16px 16px}
+.acc button{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px}
+.acc button.gold{background:var(--gold);border-color:var(--gold);color:#13243A}
+.acc button.rojo{color:var(--red)}
+.buscar{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin:6px 0 4px}
+.nuevo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;color:var(--soft);font-size:14px}
 </style>
 
 <script>
@@ -237,6 +262,51 @@ const KEY = 'circulo-estudios-1';
 let prep = { sacerdote: false, omitir: [], comentarios: {}, notas: {}, fs: 18, tema: '' };
 try { Object.assign(prep, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(prep)); } catch {} };
+
+// Notas personales: un Círculo por fecha, con una nota por parte. Se guardan solo en este móvil.
+const KEYN = 'circulo-notas-1';
+let notas = {}; // { 'AAAA-MM-DD': { '1': 'texto', ..., cambiado: marca de tiempo } }
+try { notas = JSON.parse(localStorage.getItem(KEYN) || '{}') || {}; } catch {}
+const guardarNotas = () => { try { localStorage.setItem(KEYN, JSON.stringify(notas)); return true; } catch { return false; } };
+const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+let fechaActual = sessionStorage.getItem('circulo-fecha') || hoy();
+const fechaLarga = (f) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
+const conTexto = (c) => Object.keys(c || {}).filter((k) => k !== 'cambiado' && String(c[k]).trim()).sort((a, b) => a - b);
+const icoNota = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
+function cajaNotas(i) {
+  return `<section class="mis" aria-label="Mis notas de esta parte">
+    <h4>${icoNota} Mis notas</h4>
+    <div class="fecha"><span>Círculo del</span><input type="date" id="fecha-circulo" value="${fechaActual}" max="${hoy()}" aria-label="Fecha del Círculo"></div>
+    <textarea data-mi="${i}" placeholder="Escribe aquí lo que quieras recordar de esta parte">${esc(notas[fechaActual]?.[i] || '')}</textarea>
+    <p class="ok" id="ok-nota" role="status"></p>
+  </section>`;
+}
+function textoCirculo(f) {
+  const c = notas[f];
+  return ['Círculo de estudios · ' + fechaLarga(f), ...conTexto(c).map((k) => '\n' + PARTES[k - 1].n + '. ' + PARTES[k - 1].t + '\n' + c[k].trim())].join('\n');
+}
+let filtro = '';
+function misNotas() {
+  const fechas = Object.keys(notas).filter((f) => conTexto(notas[f]).length).sort().reverse();
+  const q = filtro.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+  const visibles = fechas.filter((f) => !q || (fechaLarga(f) + ' ' + conTexto(notas[f]).map((k) => notas[f][k]).join(' ')).normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().includes(q));
+  return `<section class="parte">
+    <h1 style="margin-top:22px">Mis notas</h1>
+    <p class="om">Tus notas de cada Círculo, ordenadas por fecha. Se guardan solo en este móvil.</p>
+    <div class="nuevo"><span>Tomar notas del Círculo del</span><input type="date" id="fecha-nueva" value="${fechaActual}" max="${hoy()}" aria-label="Fecha del Círculo"><button class="btn gold" type="button" id="empezar-notas" style="min-height:42px">Empezar</button></div>
+    ${fechas.length > 2 ? `<input class="buscar" id="buscar-notas" type="search" placeholder="Buscar en mis notas" value="${esc(filtro)}" aria-label="Buscar en mis notas">` : ''}
+    <div id="lista-notas">${
+      visibles.length
+        ? visibles.map((f, n) => {
+            const partes = conTexto(notas[f]);
+            return `<details class="circ" ${n === 0 && !q ? 'open' : q ? 'open' : ''}><summary><b>${fechaLarga(f)}</b><small>${partes.length === 1 ? '1 parte' : partes.length + ' partes'}</small><span class="ch">›</span></summary>
+              ${partes.map((k) => `<div class="np"><span>${PARTES[k - 1].n}. ${PARTES[k - 1].t}</span><p>${esc(notas[f][k].trim())}</p></div>`).join('')}
+              <div class="acc"><button type="button" class="gold" data-abrir="${f}">Seguir escribiendo</button><button type="button" data-copiar="${f}">Copiar</button><button type="button" class="rojo" data-borrar="${f}">Borrar</button></div></details>`;
+          }).join('')
+        : `<div class="nota"><strong>${q ? 'Sin resultados' : 'Aún no tienes notas'}</strong>${q ? 'Prueba con otra palabra.' : 'Durante el Círculo, al final de cada parte encontrarás «Mis notas» para escribir lo que quieras recordar.'}</div>`
+    }</div>
+  </section>`;
+}
 
 const app = $('#app');
 const icoPie = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4" r="2"/><path d="M12 7v7M8 10h8M12 14l-3 7M12 14l3 7"/></svg>';
@@ -372,12 +442,16 @@ function ver() {
     actual = +m[1] - 1;
     const p = PARTES[actual];
     $('#ht').textContent = p.t;
-    app.innerHTML = `<section class="parte"><p class="kk">PARTE ${p.n}</p><h1>${p.t}</h1><div class="orn">✠</div>${cuerpo[actual]()}</section>`;
+    app.innerHTML = `<section class="parte"><p class="kk">PARTE ${p.n}</p><h1>${p.t}</h1><div class="orn">✠</div>${cuerpo[actual]()}${cajaNotas(actual + 1)}</section>`;
     $('#prev').disabled = actual === 0;
     $('#prev').textContent = actual ? '‹ ' + PARTES[actual - 1].n : '';
     $('#next').textContent = actual < 7 ? PARTES[actual + 1].n + ' ›' : 'Terminar';
     [...dots.children].forEach((d, i) => d.classList.toggle('on', i === actual));
     document.title = p.t + ' · Círculo de estudios';
+  } else if (h === 'notas') {
+    $('#ht').textContent = 'Mis notas';
+    app.innerHTML = misNotas();
+    document.title = 'Mis notas · Círculo de estudios';
   } else if (h === 'preparar') {
     $('#ht').textContent = 'Preparar';
     app.innerHTML = preparar();
@@ -386,7 +460,7 @@ function ver() {
     app.innerHTML = inicio();
     document.title = 'Círculo de estudios';
   }
-  const tab = h === 'preparar' ? 'preparar' : h === 'parte-5' ? 'examen' : 'inicio';
+  const tab = h === 'preparar' ? 'preparar' : h === 'notas' ? 'notas' : h === 'parte-5' ? 'examen' : 'inicio';
   document.querySelectorAll('.tabs a').forEach((a) => {
     a.classList.toggle('on', a.dataset.tab === tab);
     a.dataset.tab === tab ? a.setAttribute('aria-current', 'page') : a.removeAttribute('aria-current');
@@ -411,6 +485,7 @@ const guardado = () => {
   if (s) { s.textContent = 'Guardado'; clearTimeout(aviso); aviso = setTimeout(() => (s.textContent = ''), 1500); }
 };
 app.addEventListener('click', (e) => {
+  if (e.target.closest('a[href="#parte-1"]')) { fechaActual = hoy(); sessionStorage.setItem('circulo-fecha', fechaActual); }
   const go = e.target.closest('[data-go]');
   if (go) location.hash = go.dataset.go;
   const sac = e.target.closest('[data-sac]');
@@ -423,15 +498,70 @@ app.addEventListener('click', (e) => {
   }
   const q = e.target.closest('.preg');
   if (q) { document.querySelectorAll('.preg.on').forEach((x) => x !== q && x.classList.remove('on')); q.classList.toggle('on'); }
+  if (e.target.id === 'empezar-notas') {
+    fechaActual = $('#fecha-nueva').value || hoy();
+    sessionStorage.setItem('circulo-fecha', fechaActual);
+    location.hash = 'parte-1';
+  }
+  const ab = e.target.closest('[data-abrir]');
+  if (ab) {
+    fechaActual = ab.dataset.abrir;
+    sessionStorage.setItem('circulo-fecha', fechaActual);
+    const k = conTexto(notas[fechaActual]);
+    location.hash = 'parte-' + (k.at(-1) || 1);
+  }
+  const cp = e.target.closest('[data-copiar]');
+  if (cp) {
+    navigator.clipboard?.writeText(textoCirculo(cp.dataset.copiar)).then(
+      () => (cp.textContent = 'Copiado'),
+      () => (cp.textContent = 'No se pudo copiar'),
+    );
+  }
+  const br = e.target.closest('[data-borrar]');
+  if (br) {
+    if (br.dataset.seguro) {
+      delete notas[br.dataset.borrar];
+      guardarNotas();
+      ver();
+    } else {
+      br.dataset.seguro = '1';
+      br.textContent = '¿Seguro? Pulsa otra vez';
+      setTimeout(() => { if (br.isConnected) { delete br.dataset.seguro; br.textContent = 'Borrar'; } }, 4000);
+    }
+  }
   if (e.target.id === 'todas') { prep.omitir = []; guardar(); ver(); }
   if (e.target.id === 'limpiar') { prep.notas = {}; prep.comentarios = {}; guardar(); ver(); }
 });
+let avisoNota;
 app.addEventListener('input', (e) => {
   const t = e.target;
+  if (t.dataset.mi) {
+    const c = (notas[fechaActual] ||= {});
+    c[t.dataset.mi] = t.value;
+    c.cambiado = Date.now();
+    const ok = guardarNotas();
+    const s = $('#ok-nota');
+    if (s) { s.textContent = ok ? 'Guardado' : 'No se ha podido guardar en este navegador'; clearTimeout(avisoNota); avisoNota = setTimeout(() => (s.textContent = ''), 1500); }
+  }
+  if (t.id === 'buscar-notas') {
+    filtro = t.value;
+    const pos = t.selectionStart;
+    app.innerHTML = misNotas();
+    const b = $('#buscar-notas');
+    if (b) { b.focus(); b.setSelectionRange(pos, pos); }
+  }
   if (t.dataset.nota) { prep.notas[t.dataset.nota] = t.value; guardado(); }
   if (t.dataset.com) { prep.comentarios[t.dataset.com] = t.value; guardado(); }
 });
 app.addEventListener('change', (e) => {
+  if (e.target.id === 'fecha-circulo' && e.target.value) {
+    fechaActual = e.target.value;
+    sessionStorage.setItem('circulo-fecha', fechaActual);
+    const y = window.scrollY;
+    ver();
+    window.scrollTo(0, y);
+    return;
+  }
   const n = +e.target.dataset.omit;
   if (!n) return;
   prep.omitir = e.target.checked ? prep.omitir.filter((x) => x !== n) : [...prep.omitir, n];
