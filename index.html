@@ -441,6 +441,28 @@ $('#aa').onclick = () => {
   p.hidden = !p.hidden;
   $('#aa').setAttribute('aria-expanded', String(!p.hidden));
 };
+// El panel Aa se cierra al tocar fuera de él o al pulsar Escape.
+const cerrarAjustes = () => {
+  if ($('#ajustes').hidden) return;
+  $('#ajustes').hidden = true;
+  $('#aa').setAttribute('aria-expanded', 'false');
+};
+// Ese toque solo cierra el panel: no abre a la vez lo que haya debajo.
+let tragar = false;
+document.addEventListener('pointerdown', (e) => {
+  if ($('#ajustes').hidden || e.target.closest('#ajustes, #aa')) return;
+  cerrarAjustes();
+  tragar = true;
+  setTimeout(() => (tragar = false), 600);
+});
+document.addEventListener('click', (e) => {
+  if (!tragar) return;
+  tragar = false;
+  e.preventDefault();
+  e.stopPropagation();
+}, true);
+document.addEventListener('keydown', (e) => e.key === 'Escape' && cerrarAjustes());
+window.addEventListener('hashchange', cerrarAjustes);
 $('#ajustes').addEventListener('click', (e) => {
   const b = e.target.closest('button');
   if (!b) return;
