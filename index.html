@@ -264,6 +264,8 @@ try { Object.assign(prep, JSON.parse(localStorage.getItem(KEY) || '{}')); } catc
 const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(prep)); } catch {} };
 
 // Notas personales: un Círculo por fecha, con una nota por parte. Se guardan solo en este móvil.
+// Solo se toman notas en el Evangelio (II), la Norma o Costumbre (IV), el Examen (V) y la lectura (VI).
+const CON_NOTAS = [2, 4, 5, 6];
 const KEYN = 'circulo-notas-1';
 let notas = {}; // { 'AAAA-MM-DD': { '1': 'texto', ..., cambiado: marca de tiempo } }
 try { notas = JSON.parse(localStorage.getItem(KEYN) || '{}') || {}; } catch {}
@@ -303,7 +305,7 @@ function misNotas() {
               ${partes.map((k) => `<div class="np"><span>${PARTES[k - 1].n}. ${PARTES[k - 1].t}</span><p>${esc(notas[f][k].trim())}</p></div>`).join('')}
               <div class="acc"><button type="button" class="gold" data-abrir="${f}">Seguir escribiendo</button><button type="button" data-copiar="${f}">Copiar</button><button type="button" class="rojo" data-borrar="${f}">Borrar</button></div></details>`;
           }).join('')
-        : `<div class="nota"><strong>${q ? 'Sin resultados' : 'Aún no tienes notas'}</strong>${q ? 'Prueba con otra palabra.' : 'Durante el Círculo, al final de cada parte encontrarás «Mis notas» para escribir lo que quieras recordar.'}</div>`
+        : `<div class="nota"><strong>${q ? 'Sin resultados' : 'Aún no tienes notas'}</strong>${q ? 'Prueba con otra palabra.' : 'Durante el Círculo, en el comentario del Evangelio, el de la Norma o Costumbre, el examen y la lectura encontrarás «Mis notas» para escribir lo que quieras recordar.'}</div>`
     }</div>
   </section>`;
 }
@@ -442,7 +444,7 @@ function ver() {
     actual = +m[1] - 1;
     const p = PARTES[actual];
     $('#ht').textContent = p.t;
-    app.innerHTML = `<section class="parte"><p class="kk">PARTE ${p.n}</p><h1>${p.t}</h1><div class="orn">✠</div>${cuerpo[actual]()}${cajaNotas(actual + 1)}</section>`;
+    app.innerHTML = `<section class="parte"><p class="kk">PARTE ${p.n}</p><h1>${p.t}</h1><div class="orn">✠</div>${cuerpo[actual]()}${CON_NOTAS.includes(actual + 1) ? cajaNotas(actual + 1) : ''}</section>`;
     $('#prev').disabled = actual === 0;
     $('#prev').textContent = actual ? '‹ ' + PARTES[actual - 1].n : '';
     $('#next').textContent = actual < 7 ? PARTES[actual + 1].n + ' ›' : 'Terminar';
