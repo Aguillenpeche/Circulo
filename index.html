@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Círculo de estudios</title>
 <meta name="claude:search" content="Guion del Círculo de estudios en forma de app móvil: ocho partes paso a paso, del Veni Sancte Spiritus a las Preces, con el plan de vida, el examen de 33 preguntas y el Confíteor según dirija o no un sacerdote. Incluye un apartado para preparar el Círculo con notas y preguntas omitidas. Estilo oscuro azul noche con dorado y rúbricas en rojo, como un misal.">
 <meta name="theme-color" content="#0E1A2B">
@@ -20,6 +20,10 @@
 :root[data-theme=light]{color-scheme:light;--bg:#F7F3EA;--card:#FFFDF8;--card2:#F1EBDD;--line:#E2D9C6;--ink:#1D2633;--soft:#5E6878;--gold:#9A6B12;--red:#B23A26;--tint:rgba(154,107,18,.12)}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
+/* Sin zoom ni selección de texto; los campos de escritura siguen editables */
+html,body,button,a{touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+textarea,input{-webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
 html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
 button,textarea,input{font:inherit;color:inherit}
@@ -416,6 +420,11 @@ app.addEventListener('change', (e) => {
   ver();
   window.scrollTo(0, y);
 });
+
+// Safari ignora user-scalable=no: se bloquea el gesto de pinza (el doble toque lo evita touch-action).
+for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+document.addEventListener('touchmove', (e) => { if (e.touches.length > 1) e.preventDefault(); }, { passive: false });
+document.addEventListener('selectstart', (e) => { if (!e.target.closest?.('textarea,input')) e.preventDefault(); });
 
 // Apariencia
 const TAM = [[16, 'A−'], [18, 'A'], [21, 'A+'], [24, 'A++']];
