@@ -37,4 +37,4 @@ npm test        # compila en ../react y pasa las pruebas
 
 - `scripts/logotipo.py` genera el logotipo, las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos.
 - Las notas, la preparación y el tamaño de letra usan las mismas claves que la versión anterior, así que se conservan en el mismo navegador.
-- La cabecera de la portada usa el mismo logosímbolo que la pantalla de arranque (`fuente/scripts/logotipo.svg`).
+- La cabecera de la portada muestra la marca en horizontal (símbolo y nombre), como el Misal y Oraciones.

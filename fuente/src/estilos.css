@@ -195,7 +195,7 @@ textarea:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--t
 body,header,.list,.box,.mis,.nota{transition-property:background-color,border-color,color;transition-duration:.3s}
 @media (prefers-reduced-motion:reduce){.vista,.panel,.fundido,.pn,.circ .np{animation:none!important}}
 
-/* Logosímbolo de la cabecera, igual que el de la pantalla de arranque */
-.brand .logo{display:block;height:46px}
-.brand .logo svg{display:block;height:100%;width:auto}
-html[data-tema=noche] .brand .logo svg{filter:invert(1) hue-rotate(180deg) brightness(1.2)}
+/* Marca en horizontal, como en el Misal y Oraciones */
+.marca{display:inline-flex;align-items:center;gap:8px;min-height:44px;margin-left:4px;color:var(--ink);text-decoration:none;font:800 clamp(19px,5.5vw,25px)/1.12 Manrope,sans-serif;letter-spacing:-.05em;white-space:nowrap}
+.marca strong{color:var(--gold);font-weight:inherit}
+@media (max-width:374px){.marca{gap:6px}.marca svg{width:32px}}

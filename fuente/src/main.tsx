@@ -2,7 +2,6 @@ import './estilos.css';
 import { createRoot } from 'react-dom/client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLAN, EXAMEN, confiteor } from './datos';
-import logotipo from '../scripts/logotipo.svg?raw';
 
 /* ---------- Datos guardados en el móvil (mismas claves que la versión anterior) ---------- */
 
@@ -648,11 +647,19 @@ function Inicio({ prep }: { prep: Prep }) {
   );
 }
 
-/* ---------- Logosímbolo de la cabecera ---------- */
+/* ---------- Marca de la cabecera ---------- */
 
-// El mismo logotipo que la pantalla de arranque (scripts/logotipo.svg).
-const Logo = () => (
-  <span className="logo" role="img" aria-label="Círculo de estudios" dangerouslySetInnerHTML={{ __html: logotipo }} />
+// En horizontal, como el Misal y Oraciones: símbolo de la pantalla de arranque y nombre.
+const Marca = () => (
+  <a className="marca" href="#inicio" aria-label="Círculo de estudios, portada">
+    <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" fill="none" strokeLinecap="round">
+      <circle cx="20" cy="20" r="16.5" stroke="currentColor" strokeWidth="2.4" />
+      <path d="M20 11.5v19M14 17.5h12" stroke="var(--gold)" strokeWidth="2.6" />
+    </svg>
+    <span>
+      Círculo <strong>de estudios</strong>
+    </span>
+  </a>
 );
 
 /* ---------- Aplicación ---------- */
@@ -861,7 +868,7 @@ function App() {
         <div className="in">
           {enInicio ? (
             <div className="brand">
-              <Logo />
+              <Marca />
             </div>
           ) : (
             <>
