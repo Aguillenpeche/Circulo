@@ -344,6 +344,15 @@ function CajaNotas({
 }) {
   const [ok, setOk] = useState('');
   const t = useRef(0);
+  const area = useRef<HTMLTextAreaElement>(null);
+  const texto = String(notas[fecha]?.[parte] ?? '');
+  // El recuadro crece con lo escrito, sin barra de desplazamiento propia.
+  useLayoutEffect(() => {
+    const el = area.current;
+    if (!el) return;
+    el.style.height = 'auto';
+    el.style.height = Math.max(el.scrollHeight + 2, 170) + 'px';
+  }, [texto]);
   return (
     <section className="mis" aria-label="Mis notas de esta parte">
       <h4>
@@ -360,8 +369,14 @@ function CajaNotas({
         />
       </div>
       <textarea
+        ref={area}
         placeholder="Escribe aquí lo que quieras recordar de esta parte"
         value={String(notas[fecha]?.[parte] ?? '')}
+        onFocus={(e) => {
+          const el = e.currentTarget;
+          // Espera a que se abra el teclado y deja el recuadro a la vista.
+          setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+        }}
         onChange={(e) => {
           const bien = escribir(parte, e.target.value);
           setOk(bien ? 'Guardado' : 'No se ha podido guardar en este navegador');
@@ -902,6 +917,18 @@ function App() {
     </div>
   );
 }
+
+// Mientras se escribe, las barras de abajo se ocultan: con el teclado abierto tapaban el recuadro.
+document.addEventListener('focusin', (e) => {
+  if ((e.target as Element).matches?.('textarea, input:not([type=checkbox]):not([type=date])'))
+    document.body.classList.add('escribiendo');
+});
+document.addEventListener('focusout', () =>
+  setTimeout(() => {
+    if (!document.activeElement?.matches('textarea, input:not([type=checkbox]):not([type=date])'))
+      document.body.classList.remove('escribiendo');
+  }, 50),
+);
 
 // Safari ignora user-scalable=no: se bloquea el gesto de pinza (el doble toque lo evita touch-action).
 for (const t of ['gesturestart', 'gesturechange', 'gestureend'])

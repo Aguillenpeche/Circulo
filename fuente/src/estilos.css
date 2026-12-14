@@ -103,7 +103,7 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .tabs a.on::before{content:'';position:absolute;top:-6px;height:3px;width:min(46px,78%);border-radius:0 0 4px 4px;background:currentColor}
 
 /* Preparar */
-.prep textarea{width:100%;min-height:96px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;line-height:1.5;resize:vertical}
+.prep textarea{width:100%;min-height:140px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;line-height:1.5;resize:vertical}
 .prep label.f{display:block;font-weight:750;margin:18px 4px 8px}
 .prep label.f small{display:block;font-weight:500;color:var(--soft);font-size:13.5px}
 .chk{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
@@ -120,7 +120,7 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .mis h4 svg{width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mis .fecha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--soft);font-size:14px;margin:4px 0 10px}
 input[type=date]{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px;color:var(--ink)}
-.mis textarea{width:100%;min-height:110px;border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:12px;font-size:16px;line-height:1.5;resize:vertical}
+.mis textarea{width:100%;min-height:170px;font-size:max(16px,var(--fs));border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:12px;font-size:16px;line-height:1.5;resize:vertical}
 .mis .ok{color:var(--soft);font-size:13px;min-height:18px;margin:6px 2px 0}
 .circ{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;overflow:hidden}
 .circ summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
@@ -138,3 +138,7 @@ input[type=date]{min-height:40px;border-radius:10px;border:1px solid var(--line)
 .acc button.rojo{color:var(--red)}
 .buscar{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin:6px 0 4px}
 .nuevo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;color:var(--soft);font-size:14px}
+
+/* Mientras se escribe, sin barras fijas abajo y con sitio para el teclado */
+body.escribiendo .pn,body.escribiendo .tabs{display:none}
+body.escribiendo main{padding-bottom:calc(40vh + var(--bot))}
