@@ -647,6 +647,30 @@ function Inicio({ prep }: { prep: Prep }) {
   );
 }
 
+/* ---------- Símbolo de la cabecera ---------- */
+
+// Si existe «simbolo-cabecera.png» en la raíz del repositorio (lo sube su dueño),
+// se muestra esa imagen. Si no, el símbolo propio: círculo con cruz.
+let simboloPropio: boolean | null = null;
+function Simbolo() {
+  const [imagen, setImagen] = useState(simboloPropio);
+  useEffect(() => {
+    if (simboloPropio !== null) return;
+    const prueba = new Image();
+    prueba.onload = () => setImagen((simboloPropio = true));
+    prueba.onerror = () => setImagen((simboloPropio = false));
+    prueba.src = '../simbolo-cabecera.png';
+  }, []);
+  return imagen ? (
+    <img className="simbolo" src="../simbolo-cabecera.png" alt="" />
+  ) : (
+    <svg className="simbolo" viewBox="0 0 40 40" aria-hidden="true">
+      <circle cx="20" cy="20.6" r="16" />
+      <path d="M20 13.8v19.4M14.6 19h10.8" />
+    </svg>
+  );
+}
+
 /* ---------- Aplicación ---------- */
 
 function useHash() {
@@ -853,6 +877,7 @@ function App() {
         <div className="in">
           {enInicio ? (
             <div className="brand">
+              <Simbolo />
               <span>
                 Círculo <b>de estudios</b>
               </span>

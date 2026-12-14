@@ -194,3 +194,7 @@ textarea:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--t
 /* Cambio de fondo en Aa */
 body,header,.list,.box,.mis,.nota{transition-property:background-color,border-color,color;transition-duration:.3s}
 @media (prefers-reduced-motion:reduce){.vista,.panel,.fundido,.pn,.circ .np{animation:none!important}}
+
+/* Símbolo junto al nombre en la cabecera */
+.brand .simbolo{flex:none;width:30px;height:30px;object-fit:contain}
+.brand svg.simbolo{fill:none;stroke:var(--gold);stroke-width:2.6;stroke-linecap:round}
