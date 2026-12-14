@@ -236,6 +236,7 @@ function Examen({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => 
       </VR>
       <h3>Confíteor</h3>
       <QuienDirige prep={prep} cambiar={cambiar} largo />
+      <div key={String(prep.sacerdote)} className="fundido">
       {prep.sacerdote ? (
         <>
           <Rub>Si quien dirige el Círculo es sacerdote, reza el Confíteor él:</Rub>
@@ -274,6 +275,7 @@ function Examen({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => 
           <Absolucion />
         </>
       )}
+      </div>
       <h3>Acto penitencial</h3>
       <Rub>
         Luego, quien libremente y después de haberlo consultado con antelación, desee hacer un acto penitencial,
@@ -675,7 +677,21 @@ function App() {
   const [prep, setPrep] = useState(inicialPrep);
   const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
   const [fecha, setFechaS] = useState(() => sessionStorage.getItem('circulo-fecha') || hoy());
-  const [panel, setPanel] = useState(false);
+  const [panel, setPanelS] = useState(false);
+  const [cerrando, setCerrando] = useState(false);
+  // El panel se cierra con una breve animación antes de desaparecer.
+  const setPanel = (abrir: boolean) => {
+    if (abrir) {
+      setCerrando(false);
+      setPanelS(true);
+    } else if (panel) {
+      setCerrando(true);
+      setTimeout(() => {
+        setPanelS(false);
+        setCerrando(false);
+      }, 170);
+    }
+  };
   const cabecera = useRef<HTMLElement>(null);
   const tragar = useRef(false);
 
@@ -756,6 +772,14 @@ function App() {
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [actual]);
+
+  // Orden de las pantallas para decidir hacia dónde se desliza la nueva.
+  const orden = actual >= 0 ? actual + 1 : h === 'notas' ? 10 : h === 'preparar' ? 11 : 0;
+  const previa = useRef(orden);
+  const dir = orden === previa.current ? 'aparece' : orden > previa.current ? 'desde-derecha' : 'desde-izquierda';
+  useEffect(() => {
+    previa.current = orden;
+  }, [orden]);
 
   const enInicio = !h || h === 'inicio';
   const titulo = actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : '';
@@ -855,7 +879,7 @@ function App() {
           </button>
         </div>
         {panel && (
-          <div className="panel">
+          <div className={'panel' + (cerrando ? ' cerrando' : '')}>
             <div className="seg">
               <span>Tamaño</span>
               {TAM.map(([v, l]) => (
@@ -875,7 +899,11 @@ function App() {
           </div>
         )}
       </header>
-      <main>{contenido}</main>
+      <main>
+        <div key={h || 'inicio'} className={'vista ' + dir}>
+          {contenido}
+        </div>
+      </main>
       {actual >= 0 && (
         <nav className="pn" aria-label="Partes del Círculo">
           <div className="in">
