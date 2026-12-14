@@ -2,7 +2,7 @@
 
 App web para seguir el guion del Círculo de estudios en el móvil, con las ocho partes paso a paso.
 
-[Abrir la app](https://aguillenpeche.github.io/circulo/)
+[Abrir la app](https://aguillenpeche.github.io/Circulo/)
 
 ## Qué incluye
 
