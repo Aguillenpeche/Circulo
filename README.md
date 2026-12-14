@@ -2,7 +2,7 @@
 
 App web para seguir el guion del Círculo de estudios en el móvil, con las ocho partes paso a paso.
 
-[Abrir la app](https://aguillenpeche.github.io/Circulo/)
+[Abrir la app](https://aguillenpeche.github.io/Circulo/react/) · [Versión anterior](https://aguillenpeche.github.io/Circulo/)
 
 ## Qué incluye
 
@@ -24,3 +24,16 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 Texto del guion: Apud Collegii Romani Sanctæ Crucis · Copyright © Prælatura Sanctæ Crucis et Operis Dei, 2019 (pro manuscripto).
 
 App de Antonio Guillén Peche.
+
+## Versión React
+
+La app se instala desde `react/`. El código fuente está en `fuente/` (React + Vite) y la compilación se guarda en `react/`, que GitHub Pages publica tal cual.
+
+```sh
+cd fuente
+npm ci
+npm test        # compila en ../react y pasa las pruebas
+```
+
+- `scripts/logotipo.py` genera el logotipo, las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos.
+- Las notas, la preparación y el tamaño de letra usan las mismas claves que la versión anterior, así que se conservan en el mismo navegador.

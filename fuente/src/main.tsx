@@ -1,0 +1,924 @@
+import './estilos.css';
+import { createRoot } from 'react-dom/client';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { PLAN, EXAMEN, confiteor } from './datos';
+
+/* ---------- Datos guardados en el móvil (mismas claves que la versión anterior) ---------- */
+
+type Tema = 'blanco' | 'claro' | 'noche';
+type Prep = {
+  sacerdote: boolean;
+  omitir: number[];
+  comentarios: Record<string, string>;
+  notas: Record<string, string>;
+  fs: number;
+  tema: Tema;
+};
+type Notas = Record<string, Record<string, string | number>>;
+
+const KEY = 'circulo-estudios-1';
+const KEYN = 'circulo-notas-1';
+function leer<T>(clave: string, defecto: T): T {
+  try {
+    return { ...defecto, ...JSON.parse(localStorage.getItem(clave) || '{}') };
+  } catch {
+    return defecto;
+  }
+}
+function guardar(clave: string, valor: unknown) {
+  try {
+    localStorage.setItem(clave, JSON.stringify(valor));
+    return true;
+  } catch {
+    return false;
+  }
+}
+const inicialPrep = (): Prep => {
+  const p = leer<Omit<Prep, 'tema'> & { tema: string }>(KEY, {
+    sacerdote: false,
+    omitir: [],
+    comentarios: {},
+    notas: {},
+    fs: 18,
+    tema: 'blanco',
+  });
+  // La versión anterior guardaba '', 'dark' o 'light'.
+  const tema: Tema = p.tema === 'dark' || p.tema === 'noche' ? 'noche' : p.tema === 'light' || p.tema === 'claro' ? 'claro' : 'blanco';
+  return { ...p, tema };
+};
+
+const hoy = () => {
+  const d = new Date();
+  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+};
+const fechaLarga = (f: string) =>
+  new Date(f + 'T12:00:00')
+    .toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })
+    .replace(/^./, (c) => c.toUpperCase());
+const sinTildes = (s: string) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+/* ---------- Partes del Círculo ---------- */
+
+const PARTES = [
+  { n: 'I', t: 'Invocación al Espíritu Santo', s: 'Veni, Sancte Spíritus · Sancta María, Spes nostra', p: 'De rodillas' },
+  { n: 'II', t: 'Comentario del Evangelio', nota: 'evangelio' },
+  { n: 'III', t: 'Lectura del plan de vida', s: 'La hace quien dirige', p: 'De pie' },
+  { n: 'IV', t: 'Comentario de una Norma o Costumbre', s: 'O de algún aspecto del espíritu de la Obra', nota: 'norma' },
+  { n: 'V', t: 'Examen', s: '33 preguntas · Confíteor · acto penitencial' },
+  { n: 'VI', t: 'Lectura y comentario', s: 'De algún libro espiritual, o plática', nota: 'lectura' },
+  { n: 'VII', t: 'Charla sobre asuntos de la Obra', nota: 'asuntos' },
+  { n: 'VIII', t: 'Preces' },
+] as { n: string; t: string; s?: string; p?: string; nota?: string }[];
+// Solo se toman notas en el Evangelio (II), la Norma o Costumbre (IV), el Examen (V) y la lectura (VI).
+const CON_NOTAS = [2, 4, 5, 6];
+
+/* ---------- Pequeñas piezas ---------- */
+
+const Cruz = () => (
+  <svg className="cruz" viewBox="0 0 20 20" aria-label="cruz" role="img">
+    <path d="M8.6 2h2.8l-.5 6.4 6.4-.5v2.8l-6.4-.5.5 6.4H8.6l.5-6.4-6.4.5V7.9l6.4.5z" />
+  </svg>
+);
+const Orn = () => (
+  <div className="orn" aria-hidden="true">
+    <svg viewBox="0 0 20 20">
+      <path d="M8.6 2h2.8l-.5 6.4 6.4-.5v2.8l-6.4-.5.5 6.4H8.6l.5-6.4-6.4.5V7.9l6.4.5z" />
+    </svg>
+  </div>
+);
+const Pie = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="12" cy="4" r="2" />
+    <path d="M12 7v7M8 10h8M12 14l-3 7M12 14l3 7" />
+  </svg>
+);
+const Rodillas = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <circle cx="11" cy="4" r="2" />
+    <path d="M11 7v6l5 1v6M11 13l-4 7h9M7 10h8" />
+  </svg>
+);
+const Postura = ({ p }: { p: string }) => (
+  <div className="postura">
+    <span className="pos">
+      {p === 'De pie' ? <Pie /> : <Rodillas />} {p}
+    </span>
+  </div>
+);
+function VR({ r, children }: { r?: boolean; children: ReactNode }) {
+  return (
+    <div className="vr">
+      <span className="sig">{r ? '℟' : '℣'}</span>
+      <div className="lat">{children}</div>
+    </div>
+  );
+}
+const Santiguarse = () => (
+  <span className="rub" style={{ fontSize: '.85em' }}>
+    (santiguarse)
+  </span>
+);
+const Rub = ({ children }: { children: ReactNode }) => <p className="rub">{children}</p>;
+const Lat = ({ children }: { children: ReactNode }) => <p className="tx lat">{children}</p>;
+// El Confíteor del guion lleva <b> en la variante «tibi, pater / te, pater».
+const Html = ({ html }: { html: string }) => <span dangerouslySetInnerHTML={{ __html: html }} />;
+
+/* ---------- Cuerpo de cada parte ---------- */
+
+function Invocacion() {
+  return (
+    <>
+      <Postura p="De rodillas" />
+      <Rub>Estando todos de rodillas, quien dirige dice:</Rub>
+      <Lat>Veni, Sancte Spíritus, reple tuórum corda fidélium: et tui amóris in eis ignem accénde.</Lat>
+      <VR>Emítte Spíritum tuum, et creabúntur.</VR>
+      <VR r>
+        <b>Et renovábis fáciem terræ.</b>
+      </VR>
+      <Lat>Orémus.</Lat>
+      <Lat>
+        Deus, qui corda fidélium Sancti Spíritus illustratióne docuísti; da nobis in eódem Spíritu recta sápere; et de
+        eius semper consolatióne gaudére. Per Christum Dóminum nostrum.
+      </Lat>
+      <VR r>
+        <b>Amen.</b>
+      </VR>
+      <VR>
+        In nómine Patris <Cruz /> et Fílii et Spíritus Sancti. <b>Amen.</b>
+      </VR>
+      <Lat>Sancta María, Spes Nostra, Sedes Sapiéntiæ.</Lat>
+      <VR r>
+        <b>Ora pro nobis.</b>
+      </VR>
+    </>
+  );
+}
+function PlanDeVida() {
+  return (
+    <>
+      <Postura p="De pie" />
+      <Rub>Lo hace quien dirige y todos oyen esta lectura de pie.</Rub>
+      <h3>Plan de vida</h3>
+      <dl className="box plan">
+        {PLAN.map(([k, v]) => (
+          <Fragment key={k}>
+            <dt>{k}</dt>
+            <dd>{v}</dd>
+          </Fragment>
+        ))}
+      </dl>
+    </>
+  );
+}
+function NotaDirector({ clave, titulo, prep }: { clave: string; titulo: string; prep: Prep }) {
+  const txt = prep.notas[clave];
+  return txt ? (
+    <div className="nota">
+      <strong>Notas de preparación</strong>
+      <p>{txt}</p>
+    </div>
+  ) : (
+    <div className="nota">
+      <strong>{titulo}</strong>Quien dirige puede preparar sus notas en <a href="#preparar">Preparar el Círculo</a> y
+      aparecerán aquí.
+    </div>
+  );
+}
+function Absolucion() {
+  return (
+    <>
+      <VR>
+        A vínculis peccatórum nostrórum <Cruz /> <Santiguarse /> absólvat nos omnípotens et miséricors Dóminus.
+      </VR>
+      <VR r>
+        <b>Amen.</b>
+      </VR>
+    </>
+  );
+}
+function Examen({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => void }) {
+  const [marcada, setMarcada] = useState(0);
+  const activas = EXAMEN.map((_, i) => i + 1).filter((n) => !prep.omitir.includes(n));
+  const omitidas = EXAMEN.length - activas.length;
+  return (
+    <>
+      <Rub>
+        Teniendo en cuenta las circunstancias de los asistentes, para no alargar demasiado el Círculo, el que dirige puede
+        decidir previamente si conviene omitir unas pocas preguntas, y añadir algún comentario para resaltar o explicar
+        mejor alguna pregunta.
+      </Rub>
+      <h3>Examen</h3>
+      {omitidas > 0 && (
+        <p className="om">
+          {omitidas === 1 ? 'Se omite 1 pregunta' : 'Se omiten ' + omitidas + ' preguntas'} ·{' '}
+          <a href="#preparar">cambiar</a>
+        </p>
+      )}
+      <div className="box" style={{ padding: '6px 8px' }}>
+        {activas.map((n) => (
+          <div
+            key={n}
+            className={'preg' + (marcada === n ? ' on' : '')}
+            tabIndex={0}
+            onClick={() => setMarcada(marcada === n ? 0 : n)}
+          >
+            <span className="nm">{n}.</span>
+            <span>{EXAMEN[n - 1]}</span>
+            {prep.comentarios[n] && <span className="com">{prep.comentarios[n]}</span>}
+          </div>
+        ))}
+      </div>
+      <VR>
+        Adiutórium nostrum in nómine Dómini <Cruz /> <Santiguarse />
+      </VR>
+      <VR r>
+        <b>Qui fecit coélum et terram.</b>
+      </VR>
+      <h3>Confíteor</h3>
+      <QuienDirige prep={prep} cambiar={cambiar} largo />
+      {prep.sacerdote ? (
+        <>
+          <Rub>Si quien dirige el Círculo es sacerdote, reza el Confíteor él:</Rub>
+          <Lat>
+            <Html html={confiteor(false)} />
+          </Lat>
+          <Rub>Después todos responden:</Rub>
+          <VR>Misereátur tui omnípotens Deus, et, dimíssis peccátis tuis, perdúcat te ad vitam ætérnam.</VR>
+          <VR r>
+            <b>Amen.</b>
+          </VR>
+          <Rub>
+            A continuación todos, excepto el sacerdote que dirige, rezan el Confíteor y en vez de «vobis, fratres» y «vos,
+            fratres» dicen «tibi, pater» y al final «te, pater»:
+          </Rub>
+          <Lat>
+            <Html html={confiteor(true)} />
+          </Lat>
+          <VR>Misereátur vestri omnípotens Deus, et, dimíssis peccátis vestris, perdúcat vos ad vitam ætérnam.</VR>
+          <VR r>
+            <b>Amen.</b>
+          </VR>
+          <Absolucion />
+        </>
+      ) : (
+        <>
+          <Rub>Si quien dirige el Círculo no es sacerdote, rezan todos juntos, una sola vez, el Confíteor:</Rub>
+          <Lat>
+            <Html html={confiteor(false)} />
+          </Lat>
+          <Rub>Después se dice:</Rub>
+          <VR>Misereátur nostri omnípotens Deus, et, dimíssis peccátis nostris, perdúcat nos ad vitam ætérnam.</VR>
+          <VR r>
+            <b>Amen.</b>
+          </VR>
+          <Absolucion />
+        </>
+      )}
+      <h3>Acto penitencial</h3>
+      <Rub>
+        Luego, quien libremente y después de haberlo consultado con antelación, desee hacer un acto penitencial,
+        poniéndose de rodillas, manifestará alguna falta —no pecados ni cuestiones de conciencia—, diciendo al comenzar:
+      </Rub>
+      <p className="tx">
+        <b>«En la presencia de Dios Nuestro Señor me acuso…»</b>
+      </p>
+      <Rub>y al terminar:</Rub>
+      <p className="tx">
+        <b>«… por estas culpas pido perdón y penitencia».</b>
+      </p>
+      <Rub>Quien dirige sugiere una breve oración o una pequeña mortificación, según es costumbre.</Rub>
+    </>
+  );
+}
+function Preces() {
+  return (
+    <>
+      <Rub>Se rezan las Preces.</Rub>
+      <Orn />
+      <p className="om">Final del Círculo</p>
+      <div className="cta" style={{ marginTop: 18 }}>
+        <a className="btn gold" href="#inicio">
+          Volver al inicio
+        </a>
+      </div>
+    </>
+  );
+}
+function QuienDirige({ prep, cambiar, largo }: { prep: Prep; cambiar: (p: Partial<Prep>) => void; largo?: boolean }) {
+  return (
+    <div className="tabs2" role="group" aria-label="Quién dirige el Círculo">
+      <button type="button" aria-pressed={!prep.sacerdote} onClick={() => cambiar({ sacerdote: false })}>
+        {largo ? 'No dirige un sacerdote' : 'No es sacerdote'}
+      </button>
+      <button type="button" aria-pressed={prep.sacerdote} onClick={() => cambiar({ sacerdote: true })}>
+        {largo ? 'Dirige un sacerdote' : 'Es sacerdote'}
+      </button>
+    </div>
+  );
+}
+
+/* ---------- Notas personales ---------- */
+
+const IcoNota = () => (
+  <svg viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4" />
+  </svg>
+);
+const conTexto = (c?: Record<string, string | number>) =>
+  Object.keys(c || {})
+    .filter((k) => k !== 'cambiado' && String(c![k]).trim())
+    .sort((a, b) => +a - +b);
+
+function CajaNotas({
+  parte,
+  fecha,
+  setFecha,
+  notas,
+  escribir,
+}: {
+  parte: number;
+  fecha: string;
+  setFecha: (f: string) => void;
+  notas: Notas;
+  escribir: (parte: number, txt: string) => boolean;
+}) {
+  const [ok, setOk] = useState('');
+  const t = useRef(0);
+  return (
+    <section className="mis" aria-label="Mis notas de esta parte">
+      <h4>
+        <IcoNota /> Mis notas
+      </h4>
+      <div className="fecha">
+        <span>Círculo del</span>
+        <input
+          type="date"
+          value={fecha}
+          max={hoy()}
+          aria-label="Fecha del Círculo"
+          onChange={(e) => e.target.value && setFecha(e.target.value)}
+        />
+      </div>
+      <textarea
+        placeholder="Escribe aquí lo que quieras recordar de esta parte"
+        value={String(notas[fecha]?.[parte] ?? '')}
+        onChange={(e) => {
+          const bien = escribir(parte, e.target.value);
+          setOk(bien ? 'Guardado' : 'No se ha podido guardar en este navegador');
+          clearTimeout(t.current);
+          t.current = window.setTimeout(() => setOk(''), 1500);
+        }}
+      />
+      <p className="ok" role="status">
+        {ok}
+      </p>
+    </section>
+  );
+}
+
+function MisNotas({
+  notas,
+  fecha,
+  abrir,
+  borrar,
+  empezar,
+}: {
+  notas: Notas;
+  fecha: string;
+  abrir: (f: string) => void;
+  borrar: (f: string) => void;
+  empezar: (f: string) => void;
+}) {
+  const [filtro, setFiltro] = useState('');
+  const [nueva, setNueva] = useState(fecha);
+  const [seguro, setSeguro] = useState('');
+  const [copiado, setCopiado] = useState('');
+  const fechas = Object.keys(notas)
+    .filter((f) => conTexto(notas[f]).length)
+    .sort()
+    .reverse();
+  const q = sinTildes(filtro);
+  const visibles = fechas.filter(
+    (f) => !q || sinTildes(fechaLarga(f) + ' ' + conTexto(notas[f]).map((k) => notas[f][k]).join(' ')).includes(q),
+  );
+  const texto = (f: string) =>
+    ['Círculo de estudios · ' + fechaLarga(f)]
+      .concat(conTexto(notas[f]).map((k) => '\n' + PARTES[+k - 1].n + '. ' + PARTES[+k - 1].t + '\n' + String(notas[f][k]).trim()))
+      .join('\n');
+  return (
+    <section className="parte">
+      <h1 style={{ marginTop: 22 }}>Mis notas</h1>
+      <p className="om">Tus notas de cada Círculo, ordenadas por fecha. Se guardan solo en este móvil.</p>
+      <div className="nuevo">
+        <span>Tomar notas del Círculo del</span>
+        <input type="date" value={nueva} max={hoy()} aria-label="Fecha del Círculo" onChange={(e) => setNueva(e.target.value)} />
+        <button className="btn gold" type="button" style={{ minHeight: 42 }} onClick={() => empezar(nueva || hoy())}>
+          Empezar
+        </button>
+      </div>
+      {fechas.length > 2 && (
+        <input
+          className="buscar"
+          type="search"
+          placeholder="Buscar en mis notas"
+          aria-label="Buscar en mis notas"
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+        />
+      )}
+      {visibles.length ? (
+        visibles.map((f, i) => {
+          const partes = conTexto(notas[f]);
+          return (
+            <details className="circ" key={f} open={i === 0 || !!q}>
+              <summary>
+                <b>{fechaLarga(f)}</b>
+                <small>{partes.length === 1 ? '1 parte' : partes.length + ' partes'}</small>
+                <span className="ch">›</span>
+              </summary>
+              {partes.map((k) => (
+                <div className="np" key={k}>
+                  <span>
+                    {PARTES[+k - 1].n}. {PARTES[+k - 1].t}
+                  </span>
+                  <p>{String(notas[f][k]).trim()}</p>
+                </div>
+              ))}
+              <div className="acc">
+                <button type="button" className="gold" onClick={() => abrir(f)}>
+                  Seguir escribiendo
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    navigator.clipboard?.writeText(texto(f)).then(
+                      () => setCopiado(f),
+                      () => setCopiado('error'),
+                    )
+                  }
+                >
+                  {copiado === f ? 'Copiado' : 'Copiar'}
+                </button>
+                <button
+                  type="button"
+                  className="rojo"
+                  onClick={() => {
+                    if (seguro === f) {
+                      borrar(f);
+                      setSeguro('');
+                    } else {
+                      setSeguro(f);
+                      setTimeout(() => setSeguro((s) => (s === f ? '' : s)), 4000);
+                    }
+                  }}
+                >
+                  {seguro === f ? '¿Seguro? Pulsa otra vez' : 'Borrar'}
+                </button>
+              </div>
+            </details>
+          );
+        })
+      ) : (
+        <div className="nota">
+          <strong>{q ? 'Sin resultados' : 'Aún no tienes notas'}</strong>
+          {q
+            ? 'Prueba con otra palabra.'
+            : 'Durante el Círculo, en el comentario del Evangelio, el de la Norma o Costumbre, el examen y la lectura encontrarás «Mis notas» para escribir lo que quieras recordar.'}
+        </div>
+      )}
+    </section>
+  );
+}
+
+/* ---------- Preparar ---------- */
+
+function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => void }) {
+  const [aviso, setAviso] = useState('');
+  const t = useRef(0);
+  const avisar = () => {
+    setAviso('Guardado');
+    clearTimeout(t.current);
+    t.current = window.setTimeout(() => setAviso(''), 1500);
+  };
+  return (
+    <section className="parte prep">
+      <h1 style={{ marginTop: 22 }}>Preparar el Círculo</h1>
+      <p className="om">Se guarda solo en este dispositivo.</p>
+      <label className="f">Quién dirige</label>
+      <QuienDirige prep={prep} cambiar={cambiar} />
+      {(
+        [
+          ['evangelio', 'II. Comentario del Evangelio'],
+          ['norma', 'IV. Comentario de una Norma o Costumbre', 'O de algún aspecto del espíritu de la Obra'],
+          ['lectura', 'VI. Lectura y comentario', 'De algún libro espiritual, o plática'],
+          ['asuntos', 'VII. Charla sobre asuntos de la Obra'],
+        ] as [string, string, string?][]
+      ).map(([k, titulo, sub]) => (
+        <Fragment key={k}>
+          <label className="f" htmlFor={'n-' + k}>
+            {titulo}
+            {sub && <small>{sub}</small>}
+          </label>
+          <textarea
+            id={'n-' + k}
+            placeholder="Ideas, citas o referencias para esta parte"
+            value={prep.notas[k] || ''}
+            onChange={(e) => {
+              cambiar({ notas: { ...prep.notas, [k]: e.target.value } });
+              avisar();
+            }}
+          />
+        </Fragment>
+      ))}
+      <label className="f">
+        V. Preguntas del examen
+        <small>Desmarca las que vayas a omitir y añade, si quieres, un comentario para resaltar o explicar mejor alguna.</small>
+      </label>
+      <div className="list">
+        {EXAMEN.map((q, i) => {
+          const n = i + 1,
+            off = prep.omitir.includes(n);
+          return (
+            <label className={'chk' + (off ? ' off' : '')} key={n}>
+              <input
+                type="checkbox"
+                checked={!off}
+                onChange={(e) =>
+                  cambiar({ omitir: e.target.checked ? prep.omitir.filter((x) => x !== n) : [...prep.omitir, n] })
+                }
+              />
+              <span>
+                <b>{n}.</b> {q}
+              </span>
+              {!off && (
+                <input
+                  className="qc"
+                  placeholder="Comentario (opcional)"
+                  value={prep.comentarios[n] || ''}
+                  onChange={(e) => {
+                    cambiar({ comentarios: { ...prep.comentarios, [n]: e.target.value } });
+                    avisar();
+                  }}
+                />
+              )}
+            </label>
+          );
+        })}
+      </div>
+      <div className="cta" style={{ marginTop: 20 }}>
+        <button className="btn" type="button" onClick={() => cambiar({ omitir: [] })}>
+          Marcar todas
+        </button>
+        <button className="btn" type="button" onClick={() => cambiar({ notas: {}, comentarios: {} })}>
+          Borrar notas
+        </button>
+      </div>
+      <p className="saved" role="status">
+        {aviso}
+      </p>
+      <div className="cta">
+        <a className="btn gold" href="#parte-1">
+          Empezar el Círculo
+        </a>
+      </div>
+    </section>
+  );
+}
+
+/* ---------- Portada ---------- */
+
+function Inicio({ prep }: { prep: Prep }) {
+  return (
+    <>
+      <section className="hero">
+        <small>{fechaLarga(hoy())}</small>
+        <h1>Círculo de estudios</h1>
+        <p>Las ocho partes del Círculo, paso a paso, con las oraciones, el plan de vida y el examen.</p>
+        <div className="cta">
+          <a className="btn gold" href="#parte-1" data-empezar="">
+            Empezar el Círculo
+          </a>
+          <a className="btn" href="#preparar">
+            Preparar
+          </a>
+        </div>
+      </section>
+      <h2 className="lh">Partes del Círculo</h2>
+      <div className="list">
+        {PARTES.map((p, i) => (
+          <a className="row" href={'#parte-' + (i + 1)} key={p.n}>
+            <span className="n">{p.n}</span>
+            <span className="t">
+              {p.t}
+              {p.s && <small>{p.s}</small>}
+              {p.p && (
+                <small className="pos" style={{ marginTop: 4 }}>
+                  {p.p === 'De pie' ? <Pie /> : <Rodillas />} {p.p}
+                </small>
+              )}
+              {p.nota && prep.notas[p.nota] && <small style={{ color: 'var(--gold)' }}>Notas preparadas</small>}
+            </span>
+            <span className="ch">›</span>
+          </a>
+        ))}
+      </div>
+      <p className="foot">
+        Texto del guion: Apud Collegii Romani Sanctæ Crucis · Copyright © Prælatura Sanctæ Crucis et Operis Dei, 2019 (pro
+        manuscripto).
+      </p>
+    </>
+  );
+}
+
+/* ---------- Aplicación ---------- */
+
+function useHash() {
+  const [h, setH] = useState(location.hash.slice(1));
+  useEffect(() => {
+    const f = () => setH(location.hash.slice(1));
+    addEventListener('hashchange', f);
+    return () => removeEventListener('hashchange', f);
+  }, []);
+  return h;
+}
+
+const TAM: [number, string][] = [
+  [16, 'A−'],
+  [18, 'A'],
+  [21, 'A+'],
+  [24, 'A++'],
+];
+const TEMAS: [Tema, string][] = [
+  ['blanco', 'Blanco'],
+  ['claro', 'Claro'],
+  ['noche', 'Noche'],
+];
+const COLOR: Record<Tema, string> = { blanco: '#ffffff', claro: '#f7f3ea', noche: '#0e1a2b' };
+
+function App() {
+  const h = useHash();
+  const [prep, setPrep] = useState(inicialPrep);
+  const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
+  const [fecha, setFechaS] = useState(() => sessionStorage.getItem('circulo-fecha') || hoy());
+  const [panel, setPanel] = useState(false);
+  const cabecera = useRef<HTMLElement>(null);
+  const tragar = useRef(false);
+
+  const cambiar = (p: Partial<Prep>) =>
+    setPrep((viejo) => {
+      const nuevo = { ...viejo, ...p };
+      guardar(KEY, nuevo);
+      return nuevo;
+    });
+  const setFecha = (f: string) => {
+    setFechaS(f);
+    try {
+      sessionStorage.setItem('circulo-fecha', f);
+    } catch {}
+  };
+  const escribir = (parte: number, txt: string) => {
+    const nuevo = { ...notas, [fecha]: { ...(notas[fecha] || {}), [parte]: txt, cambiado: Date.now() } };
+    setNotas(nuevo);
+    return guardar(KEYN, nuevo);
+  };
+
+  // Tema, tamaño y color de la barra del sistema.
+  useLayoutEffect(() => {
+    const raiz = document.documentElement;
+    raiz.dataset.tema = prep.tema;
+    raiz.style.setProperty('--fs', prep.fs + 'px');
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', COLOR[prep.tema]);
+  }, [prep.tema, prep.fs]);
+
+  // El contenido empieza justo debajo de la barra, también con el panel Aa abierto.
+  useLayoutEffect(() => {
+    const el = cabecera.current!;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', el.offsetHeight + 'px'));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  useEffect(() => {
+    setPanel(false);
+    window.scrollTo(0, 0);
+  }, [h]);
+
+  // El panel Aa se cierra al tocar fuera; ese toque no abre lo que haya debajo.
+  useEffect(() => {
+    const abajo = (e: PointerEvent) => {
+      if (!panel || (e.target as Element).closest('.panel, .round')) return;
+      setPanel(false);
+      tragar.current = true;
+      setTimeout(() => (tragar.current = false), 600);
+    };
+    const clic = (e: MouseEvent) => {
+      if (!tragar.current) return;
+      tragar.current = false;
+      e.preventDefault();
+      e.stopPropagation();
+    };
+    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setPanel(false);
+    document.addEventListener('pointerdown', abajo);
+    document.addEventListener('click', clic, true);
+    document.addEventListener('keydown', tecla);
+    return () => {
+      document.removeEventListener('pointerdown', abajo);
+      document.removeEventListener('click', clic, true);
+      document.removeEventListener('keydown', tecla);
+    };
+  }, [panel]);
+
+  const m = h.match(/^parte-([1-8])$/);
+  const actual = m ? +m[1] - 1 : -1;
+
+  // Flechas del teclado para pasar de parte.
+  useEffect(() => {
+    const f = (e: KeyboardEvent) => {
+      if (actual < 0 || (e.target as Element).matches('textarea,input')) return;
+      if (e.key === 'ArrowRight') location.hash = actual < 7 ? 'parte-' + (actual + 2) : 'inicio';
+      if (e.key === 'ArrowLeft' && actual > 0) location.hash = 'parte-' + actual;
+    };
+    addEventListener('keydown', f);
+    return () => removeEventListener('keydown', f);
+  }, [actual]);
+
+  const enInicio = !h || h === 'inicio';
+  const titulo = actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : '';
+  useEffect(() => {
+    document.title = (titulo ? titulo + ' · ' : '') + 'Círculo de estudios';
+  }, [titulo]);
+  const tab = h === 'preparar' ? 'preparar' : h === 'notas' ? 'notas' : h === 'parte-5' ? 'examen' : 'inicio';
+
+  let contenido: ReactNode;
+  if (actual >= 0) {
+    const p = PARTES[actual];
+    const n = actual + 1;
+    contenido = (
+      <section className="parte">
+        <p className="kk">PARTE {p.n}</p>
+        <h1>{p.t}</h1>
+        <Orn />
+        {n === 1 && <Invocacion />}
+        {n === 3 && <PlanDeVida />}
+        {n === 5 && <Examen prep={prep} cambiar={cambiar} />}
+        {n === 8 && <Preces />}
+        {n === 2 && <NotaDirector clave="evangelio" titulo="Comentario del Evangelio" prep={prep} />}
+        {n === 4 && (
+          <NotaDirector
+            clave="norma"
+            titulo="Comentario de alguna Norma o Costumbre, o de algún aspecto del espíritu de la Obra"
+            prep={prep}
+          />
+        )}
+        {n === 6 && (
+          <NotaDirector clave="lectura" titulo="Lectura y comentario de algún libro espiritual, o plática" prep={prep} />
+        )}
+        {n === 7 && <NotaDirector clave="asuntos" titulo="Charla sobre asuntos de la Obra" prep={prep} />}
+        {CON_NOTAS.includes(n) && (
+          <CajaNotas parte={n} fecha={fecha} setFecha={setFecha} notas={notas} escribir={escribir} />
+        )}
+      </section>
+    );
+  } else if (h === 'preparar') contenido = <Preparar prep={prep} cambiar={cambiar} />;
+  else if (h === 'notas')
+    contenido = (
+      <MisNotas
+        notas={notas}
+        fecha={fecha}
+        abrir={(f) => {
+          setFecha(f);
+          location.hash = 'parte-' + (conTexto(notas[f]).at(-1) || 2);
+        }}
+        borrar={(f) => {
+          const nuevo = { ...notas };
+          delete nuevo[f];
+          setNotas(nuevo);
+          guardar(KEYN, nuevo);
+        }}
+        empezar={(f) => {
+          setFecha(f);
+          location.hash = 'parte-1';
+        }}
+      />
+    );
+  else contenido = <Inicio prep={prep} />;
+
+  return (
+    <div
+      onClick={(e) => {
+        // «Empezar el Círculo» desde la portada usa la fecha de hoy.
+        if ((e.target as Element).closest('[data-empezar]')) setFecha(hoy());
+      }}
+    >
+      <header ref={cabecera}>
+        <div className="in">
+          {enInicio ? (
+            <div className="brand">
+              <span>
+                Círculo <b>de estudios</b>
+              </span>
+            </div>
+          ) : (
+            <>
+              <button className="back" type="button" aria-label="Volver al inicio" onClick={() => (location.hash = 'inicio')}>
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
+                  <path d="M15 5l-7 7 7 7" />
+                </svg>
+                Inicio
+              </button>
+              <div className="ht">{titulo}</div>
+            </>
+          )}
+          <button
+            className="round"
+            type="button"
+            aria-expanded={panel}
+            aria-label="Tamaño de letra y fondo"
+            onClick={() => setPanel(!panel)}
+          >
+            Aa
+          </button>
+        </div>
+        {panel && (
+          <div className="panel">
+            <div className="seg">
+              <span>Tamaño</span>
+              {TAM.map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={prep.fs === v} onClick={() => cambiar({ fs: v })}>
+                  {l}
+                </button>
+              ))}
+            </div>
+            <div className="seg">
+              <span>Fondo</span>
+              {TEMAS.map(([v, l]) => (
+                <button key={v} type="button" aria-pressed={prep.tema === v} onClick={() => cambiar({ tema: v })}>
+                  {l}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
+      </header>
+      <main>{contenido}</main>
+      {actual >= 0 && (
+        <nav className="pn" aria-label="Partes del Círculo">
+          <div className="in">
+            <button type="button" disabled={actual === 0} onClick={() => (location.hash = 'parte-' + actual)}>
+              {actual ? '‹ ' + PARTES[actual - 1].n : ''}
+            </button>
+            <div className="dots" aria-hidden="true">
+              {PARTES.map((_, i) => (
+                <i key={i} className={i === actual ? 'on' : ''} />
+              ))}
+            </div>
+            <button
+              type="button"
+              className="next"
+              onClick={() => (location.hash = actual < 7 ? 'parte-' + (actual + 2) : 'inicio')}
+            >
+              {actual < 7 ? PARTES[actual + 1].n + ' ›' : 'Terminar'}
+            </button>
+          </div>
+        </nav>
+      )}
+      <nav className="tabs" aria-label="Secciones">
+        {(
+          [
+            ['inicio', '#inicio', 'Círculo', 'M12 3v18M7.5 8h9M5 21h14'],
+            ['examen', '#parte-5', 'Examen', 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'],
+            ['notas', '#notas', 'Mis notas', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'],
+            ['preparar', '#preparar', 'Preparar', 'M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5'],
+          ] as const
+        ).map(([id, href, nombre, d]) => (
+          <a key={id} href={href} className={tab === id ? 'on' : ''} aria-current={tab === id ? 'page' : undefined}>
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={d} />
+            </svg>
+            <span>{nombre}</span>
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+// Safari ignora user-scalable=no: se bloquea el gesto de pinza (el doble toque lo evita touch-action).
+for (const t of ['gesturestart', 'gesturechange', 'gestureend'])
+  document.addEventListener(t, (e) => e.preventDefault(), { passive: false });
+document.addEventListener(
+  'touchmove',
+  (e) => {
+    if (e.touches.length > 1) e.preventDefault();
+  },
+  { passive: false },
+);
+document.addEventListener('selectstart', (e) => {
+  if (!(e.target as Element).closest?.('textarea,input')) e.preventDefault();
+});
+
+createRoot(document.getElementById('root')!).render(<App />);
+
+// Funcionamiento sin conexión.
+if ('serviceWorker' in navigator && location.protocol === 'https:')
+  addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {}));

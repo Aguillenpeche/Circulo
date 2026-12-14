@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="es" data-tema="blanco">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta
+      name="viewport"
+      content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"
+    />
+    <title>Círculo de estudios</title>
+    <link rel="manifest" href="manifest.webmanifest" />
+    <link rel="apple-touch-icon" sizes="180x180" href="icono-180.png" />
+    <link rel="icon" href="icono-192.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Círculo" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- arranque-ios -->
+    <script>
+      // El fondo elegido se aplica antes del primer dibujo.
+      try {
+        var t = JSON.parse(localStorage.getItem('circulo-estudios-1') || '{}').tema;
+        var m = { dark: 'noche', light: 'claro' };
+        t = m[t] || t;
+        if (t === 'claro' || t === 'noche') document.documentElement.dataset.tema = t;
+      } catch (e) {}
+    </script>
+    <style>
+      html { background: #fff }
+      html[data-tema=claro] { background: #f7f3ea }
+      html[data-tema=noche] { background: #0e1a2b }
+      #marca-inicial { position: fixed; inset: 0; display: grid; place-items: center; background: inherit }
+      #marca-inicial > svg { display: block; width: min(50vmin, 260px); height: auto }
+      html[data-tema=noche] #marca-inicial > svg { filter: invert(1) hue-rotate(180deg) brightness(1.2) }
+    </style>
+  </head>
+  <body>
+    <div id="root"><div id="marca-inicial"><!-- logotipo --></div></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
