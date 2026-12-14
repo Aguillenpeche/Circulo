@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Círculo de estudios</title>
+<meta name="claude:search" content="Guion del Círculo de estudios en forma de app móvil: ocho partes paso a paso, del Veni Sancte Spiritus a las Preces, con el plan de vida, el examen de 33 preguntas y el Confíteor según dirija o no un sacerdote. Incluye un apartado para preparar el Círculo con notas y preguntas omitidas. Estilo oscuro azul noche con dorado y rúbricas en rojo, como un misal.">
+<meta name="theme-color" content="#0E1A2B">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Círculo">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Cardo:wght@700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0E1A2B;--card:#16263C;--card2:#1C2F49;--line:#2A3D58;--ink:#F4EEE2;--soft:#A9B4C4;--gold:#E2B866;--red:#E8806A;--tint:rgba(226,184,102,.14);--fs:18px;--top:env(safe-area-inset-top,0px);--bot:env(safe-area-inset-bottom,0px)}
+:root[data-theme=light]{color-scheme:light;--bg:#F7F3EA;--card:#FFFDF8;--card2:#F1EBDD;--line:#E2D9C6;--ink:#1D2633;--soft:#5E6878;--gold:#9A6B12;--red:#B23A26;--tint:rgba(154,107,18,.12)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{scroll-padding-top:80px;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;-webkit-tap-highlight-color:transparent}
+button,textarea,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+/* Cardo solo para los signos ℣ ℟ ✠, que Manrope no incluye */
+.sig{font-family:Cardo,serif;color:var(--red);font-weight:700}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:1px solid var(--line);padding:calc(10px + var(--top)) max(14px,env(safe-area-inset-right)) 10px max(14px,env(safe-area-inset-left))}
+header .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10px}
+header .in>.brand,header .in>.ht{flex:1}
+.back{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0 8px 0 0;border:0;background:none;color:var(--gold);font-weight:700;font-size:16px}
+.back[hidden]{display:none}
+.brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em}
+.brand svg{flex:none}
+.brand b{color:var(--gold);font-weight:800}
+.ht{text-align:center;font-weight:760;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:800}
+.panel{max-width:760px;margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px}
+.panel[hidden]{display:none}
+.seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.seg span{color:var(--soft);font-size:14px;margin-right:4px;min-width:6.5em}
+.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px}
+.seg button[aria-pressed=true]{background:var(--gold);color:#13243A;border-color:var(--gold)}
+</style>
+<header>
+  <div class="in">
+    <button class="back" id="back" hidden aria-label="Volver al inicio"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M15 5l-7 7 7 7"/></svg>Inicio</button>
+    <div class="brand" id="brand"><svg width="30" height="30" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="17" r="11" stroke="var(--gold)"/><path d="M16 10v14M11 15h10" stroke="var(--gold)"/></svg><span>Círculo <b>de estudios</b></span></div>
+    <div class="ht" id="ht" hidden></div>
+    <button class="round" id="aa" aria-expanded="false" aria-controls="ajustes" aria-label="Tamaño de letra y apariencia">Aa</button>
+  </div>
+  <div class="panel" id="ajustes" hidden>
+    <div class="seg" id="tam"><span>Tamaño</span></div>
+    <div class="seg" id="tema"><span>Fondo</span></div>
+  </div>
+</header>
+
+<style>
+main{max-width:760px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-left)) calc(120px + var(--bot))}
+.hero{margin:18px 0 22px;border-radius:22px;background:linear-gradient(160deg,var(--card2),var(--card));border:1px solid var(--line);padding:26px 20px 22px;text-align:center}
+.hero small{display:block;color:var(--gold);font-weight:700;font-size:14px}
+.hero h1{font-size:clamp(32px,9vw,46px);line-height:1.05;letter-spacing:-.03em;margin:10px 0 8px;font-weight:800}
+.hero p{color:var(--soft);margin:0 auto 18px;max-width:30em}
+.cta{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:50px;padding:0 20px;border-radius:16px;border:1px solid var(--line);background:var(--card);font-weight:750;font-size:16px;text-decoration:none;color:var(--ink)}
+.btn.gold{background:var(--gold);border-color:var(--gold);color:#13243A}
+h2.lh{font-size:22px;letter-spacing:-.02em;margin:26px 4px 12px}
+.list{background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden}
+.row{display:flex;gap:14px;align-items:center;width:100%;padding:14px 16px;border:0;border-top:1px solid var(--line);background:none;text-align:left}
+.row:first-child{border-top:0}
+.row .n{flex:none;width:46px;height:46px;border-radius:13px;display:grid;place-items:center;background:var(--tint);color:var(--red);font:800 17px Manrope,sans-serif}
+.row .t{flex:1;font-weight:750;font-size:17px;line-height:1.3}
+.row .t small{display:block;font-weight:500;font-size:14px;color:var(--soft);margin-top:2px}
+.row .ch{color:var(--soft);font-size:22px}
+.pos{display:inline-flex;align-items:center;gap:5px;color:var(--red);font-weight:700;font-size:12.5px;letter-spacing:.06em;text-transform:uppercase}
+.foot{color:var(--soft);font-size:13px;text-align:center;margin:26px 8px 0}
+</style>
+<main id="app"></main>
+
+<style>
+.parte{padding-top:6px}
+.kk{text-align:center;color:var(--red);font-weight:700;font-size:14px;letter-spacing:.18em;margin:22px 0 4px}
+.parte h1{text-align:center;font-size:clamp(30px,8vw,42px);line-height:1.08;letter-spacing:-.03em;margin:4px 0 6px}
+.orn{display:flex;align-items:center;justify-content:center;gap:14px;color:var(--gold);margin:8px 0 18px}
+.orn::before,.orn::after{content:"";width:54px;height:1px;background:var(--gold);opacity:.7}
+.postura{display:flex;align-items:center;gap:12px;margin:16px 0}
+.postura::before,.postura::after{content:"";flex:1;height:1px;background:var(--line)}
+.rub{color:var(--red);font-style:italic;font-size:calc(var(--fs) - 1px);line-height:1.5;margin:12px 0}
+.tx{font-size:var(--fs);line-height:1.6;margin:12px 0}
+.vr{display:grid;grid-template-columns:30px 1fr;gap:6px;font-size:var(--fs);line-height:1.6;margin:12px 0}
+.vr .sig{font-size:calc(var(--fs) + 2px);line-height:1.45}
+.vr b{font-weight:800}
+.lat{font-size:var(--fs);line-height:1.6}
+.lat b{font-weight:700}
+h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-align:center}
+.box{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 16px 6px;margin:16px 0}
+.plan dt{color:var(--gold);font-weight:800;font-size:calc(var(--fs) - 2px);margin-top:12px}
+.plan dd{margin:2px 0 10px;font-size:var(--fs);line-height:1.6}
+.nota{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:14px 16px;margin:16px 0;color:var(--soft)}
+.nota strong{color:var(--ink);display:block;margin-bottom:4px}
+.nota p{margin:6px 0;white-space:pre-wrap;color:var(--ink);font-size:var(--fs)}
+.preg{display:grid;grid-template-columns:38px 1fr;gap:8px;padding:12px 4px;border-top:1px solid var(--line);font-size:var(--fs);line-height:1.55}
+.preg:first-child{border-top:0}
+.preg .nm{font-weight:800;color:var(--gold);text-align:right}
+.preg .com{grid-column:2;color:var(--soft);font-size:calc(var(--fs) - 2px);font-style:italic}
+.preg.on{background:var(--tint);border-radius:12px}
+.om{color:var(--soft);font-size:14px;text-align:center;margin:8px 0}
+.tabs2{display:flex;gap:6px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:4px;margin:16px 0}
+.tabs2 button{flex:1;min-height:44px;border:0;border-radius:11px;background:none;font-weight:700;font-size:14px;color:var(--soft)}
+.tabs2 button[aria-pressed=true]{background:var(--gold);color:#13243A}
+</style>
+
+<style>
+.pn{position:fixed;left:0;right:0;bottom:0;z-index:15;background:var(--bg);border-top:1px solid var(--line);padding:10px max(14px,env(safe-area-inset-right)) calc(10px + var(--bot)) max(14px,env(safe-area-inset-left))}
+.pn[hidden]{display:none}
+.pn .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center}
+.pn button{min-height:48px;border-radius:14px;border:1px solid var(--line);background:var(--card);font-weight:750;font-size:15px;padding:0 12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pn .next{background:var(--gold);border-color:var(--gold);color:#13243A}
+.pn button[disabled]{visibility:hidden}
+.dots{display:flex;gap:5px}
+.dots i{width:7px;height:7px;border-radius:50%;background:var(--line)}
+.dots i.on{background:var(--gold);width:18px;border-radius:4px}
+</style>
+<nav class="pn" id="pn" hidden aria-label="Partes del Círculo"><div class="in">
+  <button id="prev" type="button">‹ Anterior</button>
+  <div class="dots" id="dots" aria-hidden="true"></div>
+  <button id="next" class="next" type="button">Siguiente ›</button>
+</div></nav>
+
+<style>
+.prep textarea{width:100%;min-height:96px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;line-height:1.5;resize:vertical}
+.prep label.f{display:block;font-weight:750;margin:18px 4px 8px}
+.prep label.f small{display:block;font-weight:500;color:var(--soft);font-size:13.5px}
+.chk{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
+.chk:first-child{border-top:0}
+.chk input{width:22px;height:22px;margin:2px 0 0;accent-color:var(--gold)}
+.chk span{font-size:15px;line-height:1.5}
+.chk.off span{color:var(--soft);text-decoration:line-through}
+.qc{grid-column:2;width:100%;border:1px solid var(--line);border-radius:10px;background:var(--card2);padding:8px 10px;font-size:15px}
+.saved{color:var(--soft);font-size:13px;text-align:center;margin:12px 0}
+</style>
+
+<script>
+{
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const V = '<span class="sig">℣</span>', R = '<span class="sig">℟</span>';
+const vr = (sig, html, cls = '') => `<div class="vr"><span class="sig">${sig === 'V' ? '℣' : '℟'}</span><div class="${cls}">${html}</div></div>`;
+const cruz = '<span class="sig">✠</span>';
+
+// Texto del guion, tal como viene en el documento.
+const PLAN = [
+  ['Diariamente', 'Ofrecimiento de obras. Oración mental. Santa Misa. Sagrada Comunión. Visita al Santísimo. Lectura del Nuevo Testamento y de algún libro espiritual. Preces. Santo Rosario. Exámenes de conciencia. Angelus o Regina cœli.'],
+  ['Semanalmente', 'Confesión sacramental. Una mortificación corporal y rezo de una Antífona mariana, los sábados.'],
+  ['Mensualmente', 'Un día de retiro.'],
+  ['Cada año', 'Curso de retiro espiritual.'],
+  ['Siempre', 'Presencia de Dios. Considerar nuestra filiación divina. Comuniones espirituales. Acciones de gracias. Actos de desagravio. Oraciones jaculatorias. Mortificación. Estudio. Trabajo. Orden. Alegría.'],
+];
+const EXAMEN = [
+  '¿He omitido la meditación, o he disminuido su tiempo, fuera de caso de enfermedad?',
+  '¿Me he ejercitado en la presencia de Dios y he considerado frecuentemente mi filiación divina cada día?',
+  '¿Procuré que mi primer pensamiento y el último de cada día fueran para Dios?',
+  '¿He omitido el examen particular o he hecho con precipitación el general?',
+  '¿He dejado de hacer a diario un memento en la Santa Misa, por la Obra de Dios, por mis hermanos y de modo especial por los Directores?',
+  '¿He llevado bien las contrariedades de la jornada?',
+  '¿He dejado de hacer las mortificaciones acostumbradas?',
+  '¿Estoy decidido a hacer los sacrificios oportunos para adquirir la formación ascética y espiritual que exige mi vocación?',
+  '¿Procuro adquirir el espíritu de penitencia?',
+  '¿He rectificado la intención, buscando en todas mis cosas solamente la gloria de Dios?',
+  '¿He rezado con pausa y atención las Preces de la Obra y las demás oraciones vocales?',
+  '¿He vivido el espíritu de sacrificio en el cumplimiento de los apostolados que por los Directores se me encomiendan?',
+  '¿Procuro promover y fomentar, con mi asistencia habitual, tertulias que amplíen y hagan más eficaz mi labor apostólica?',
+  '¿He sido dócil con mis Directores, en lo que se refiere a mi vida espiritual y al apostolado?',
+  '¿He puesto la debida diligencia en los encargos apostólicos que la Obra me ha confiado?',
+  '¿Me he esmerado en la práctica de la caridad al tratar con mis hermanos?',
+  '¿Tengo presentes de modo especial las normas de la caridad y de la prudencia, al hacer o recibir, siempre que sea precisa, la corrección fraterna?',
+  '¿Manifiesto con hechos mi deseo de encontrar muchas almas que puedan pertenecer al Opus Dei y me preocupo de modo especial de fomentar las vocaciones de Numerarios y Agregados? ¿Pongo medios para acercar chicos jóvenes a la labor de San Rafael?',
+  'En lo profesional o en lo social, ¿procuro estar presente en los ambientes en que pueda hacer una labor apostólica eficaz?',
+  '¿Soy consciente de haber causado un mal cierto a la Obra de Dios, por mi apatía, por mi imprudencia, por mi tibieza o frialdad en el desempeño de mis deberes religiosos, sociales, familiares o profesionales?',
+  '¿Procuro, con mi ejemplo y mi dedicación a la familia, hacer de mi casa un hogar luminoso y alegre?',
+  '¿Considero frecuentemente que debo santificarme en el cumplimiento fiel de mis deberes familiares? ¿Procuro que la atención a mi familia no sufra nunca menoscabo por una desordenada dedicación a mis ocupaciones profesionales, sociales, etc.?',
+  '¿Sé ceder gustosamente en mis preferencias personales, para hacer más amable la vida de familia en mi hogar, dándome generosamente a los demás, con olvido de mí mismo?',
+  '¿Qué conducta he observado en la labor cultural o profesional, indispensable para el cumplimiento de mi fin, en el trabajo y en el aprovechamiento del tiempo?',
+  '¿Procuro concretamente mejorar mi formación profesional, dedicando el tiempo y estudio necesarios para desarrollar mi prestigio profesional y poder así servir mejor a los demás?',
+  '¿He hecho gastos superfluos, por lujo, capricho, vanidad, comodidad, etc.?',
+  '¿He sido siempre profundamente sincero con mis Directores, conjugando la capacidad de iniciativa y la responsabilidad personal con la humildad, para aceptar rendidamente los consejos recibidos sobre mi vida espiritual y mi labor apostólica, y para identificarme con esas sugerencias?',
+  '¿He desdeñado el sacrificio en las cosas pequeñas de cada día?',
+  '¿Procuro con el orden de mi trabajo dar mayor eficacia a mi labor y a Dios más gloria?',
+  '¿Hago mi trabajo cuando debo, hoy, ahora, o me engaño con retardos que equivalen a no cumplirlo?',
+  '¿Cuido de que no haya en mi porte exterior algo molesto, chocante o extraño que desdiga del cargo y posición que ocupo?',
+  '¿Me dejo dominar por la tristeza, sin considerar que es aliada del enemigo?',
+  '¿Realizo mis trabajos con la alegría del que se sabe hijo de Dios?',
+];
+// Confíteor: la forma del guion y la variante para cuando dirige un sacerdote (tibi, pater / te, pater).
+const confiteor = (aSacerdote) =>
+  `Confíteor Deo omnipoténti, beátæ Maríæ semper Vírgini, beáto Michaëli Archángelo, beáto Ioánni Baptístæ, sanctis Apóstolis Petro et Paulo, ómnibus Sanctis, et ${aSacerdote ? '<b>tibi, pater</b>' : 'vobis, fratres'}, quia peccávi nimis cogitatióne, verbo et ópere: mea culpa, mea culpa, mea máxima culpa. Ideo precor beátam Maríam semper Vírginem, beátum Michaëlem Archángelum, beátum Ioánnem Baptístam, sanctos Apóstolos Petrum et Paulum, omnes Sanctos, et ${aSacerdote ? '<b>te, pater</b>' : 'vos, fratres'}, oráre pro me ad Dóminum, Deum nostrum.`;
+
+const PARTES = [
+  { n: 'I', t: 'Invocación al Espíritu Santo', s: 'Veni, Sancte Spíritus · Sancta María, Spes nostra', p: 'De rodillas' },
+  { n: 'II', t: 'Comentario del Evangelio', nota: 'evangelio' },
+  { n: 'III', t: 'Lectura del plan de vida', s: 'La hace quien dirige', p: 'De pie' },
+  { n: 'IV', t: 'Comentario de una Norma o Costumbre', s: 'O de algún aspecto del espíritu de la Obra', nota: 'norma' },
+  { n: 'V', t: 'Examen', s: '33 preguntas · Confíteor · acto penitencial' },
+  { n: 'VI', t: 'Lectura y comentario', s: 'De algún libro espiritual, o plática', nota: 'lectura' },
+  { n: 'VII', t: 'Charla sobre asuntos de la Obra', nota: 'asuntos' },
+  { n: 'VIII', t: 'Preces' },
+];
+
+// Preparación del Círculo, guardada solo en este dispositivo.
+const KEY = 'circulo-estudios-1';
+let prep = { sacerdote: false, omitir: [], comentarios: {}, notas: {}, fs: 18, tema: '' };
+try { Object.assign(prep, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch {}
+const guardar = () => { try { localStorage.setItem(KEY, JSON.stringify(prep)); } catch {} };
+
+const app = $('#app');
+const icoPie = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="4" r="2"/><path d="M12 7v7M8 10h8M12 14l-3 7M12 14l3 7"/></svg>';
+const icoRod = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="4" r="2"/><path d="M11 7v6l5 1v6M11 13l-4 7h9M7 10h8"/></svg>';
+const postura = (p) => `<div class="postura"><span class="pos">${p === 'De pie' ? icoPie : icoRod} ${p}</span></div>`;
+const nota = (clave, titulo) => {
+  const txt = prep.notas[clave];
+  return txt
+    ? `<div class="nota"><strong>Notas de preparación</strong><p>${esc(txt)}</p></div>`
+    : `<div class="nota"><strong>${titulo}</strong>Quien dirige puede preparar sus notas en <a href="#preparar" style="color:var(--gold)">Preparar el Círculo</a> y aparecerán aquí.</div>`;
+};
+
+const cuerpo = [
+  () => `${postura('De rodillas')}
+    <p class="rub">Estando todos de rodillas, quien dirige dice:</p>
+    <p class="tx lat">Veni, Sancte Spíritus, reple tuórum corda fidélium: et tui amóris in eis ignem accénde.</p>
+    ${vr('V', 'Emítte Spíritum tuum, et creabúntur.', 'lat')}
+    ${vr('R', '<b>Et renovábis fáciem terræ.</b>', 'lat')}
+    <p class="tx lat">Orémus.</p>
+    <p class="tx lat">Deus, qui corda fidélium Sancti Spíritus illustratióne docuísti; da nobis in eódem Spíritu recta sápere; et de eius semper consolatióne gaudére. Per Christum Dóminum nostrum.</p>
+    ${vr('R', '<b>Amen.</b>', 'lat')}
+    ${vr('V', `In nómine Patris ${cruz} et Fílii et Spíritus Sancti. <b>Amen.</b>`, 'lat')}
+    <p class="tx lat">Sancta María, Spes Nostra, Sedes Sapiéntiæ.</p>
+    ${vr('R', '<b>Ora pro nobis.</b>', 'lat')}`,
+  () => nota('evangelio', 'Comentario del Evangelio'),
+  () => `${postura('De pie')}
+    <p class="rub">Lo hace quien dirige y todos oyen esta lectura de pie.</p>
+    <h3>Plan de vida</h3>
+    <dl class="box plan">${PLAN.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl>`,
+  () => nota('norma', 'Comentario de alguna Norma o Costumbre, o de algún aspecto del espíritu de la Obra'),
+  examen,
+  () => nota('lectura', 'Lectura y comentario de algún libro espiritual, o plática'),
+  () => nota('asuntos', 'Charla sobre asuntos de la Obra'),
+  () => `<p class="rub">Se rezan las Preces.</p>
+    <div class="orn">✠</div>
+    <p class="om">Final del Círculo</p>
+    <div class="cta" style="margin-top:18px"><a class="btn gold" href="#inicio">Volver al inicio</a></div>`,
+];
+
+function examen() {
+  const activas = EXAMEN.map((q, i) => i).filter((i) => !prep.omitir.includes(i + 1));
+  const omitidas = EXAMEN.length - activas.length;
+  return `<p class="rub">Teniendo en cuenta las circunstancias de los asistentes, para no alargar demasiado el Círculo, el que dirige puede decidir previamente si conviene omitir unas pocas preguntas, y añadir algún comentario para resaltar o explicar mejor alguna pregunta.</p>
+    <h3>Examen</h3>
+    ${omitidas ? `<p class="om">${omitidas === 1 ? 'Se omite 1 pregunta' : 'Se omiten ' + omitidas + ' preguntas'} · <a href="#preparar" style="color:var(--gold)">cambiar</a></p>` : ''}
+    <div class="box" id="preguntas" style="padding:6px 8px">${activas
+      .map((i) => `<div class="preg" data-q="${i + 1}" tabindex="0"><span class="nm">${i + 1}.</span><span>${EXAMEN[i]}</span>${prep.comentarios[i + 1] ? `<span class="com">${esc(prep.comentarios[i + 1])}</span>` : ''}</div>`)
+      .join('')}</div>
+    ${vr('V', `Adiutórium nostrum in nómine Dómini ${cruz} <span class="rub" style="font-size:.85em">(santiguarse)</span>`, 'lat')}
+    ${vr('R', '<b>Qui fecit coélum et terram.</b>', 'lat')}
+    <h3>Confíteor</h3>
+    <div class="tabs2" role="group" aria-label="Quién dirige el Círculo">
+      <button type="button" data-sac="0" aria-pressed="${!prep.sacerdote}">No dirige un sacerdote</button>
+      <button type="button" data-sac="1" aria-pressed="${prep.sacerdote}">Dirige un sacerdote</button>
+    </div>
+    ${prep.sacerdote ? confSacerdote() : confLaico()}
+    <h3>Acto penitencial</h3>
+    <p class="rub">Luego, quien libremente y después de haberlo consultado con antelación, desee hacer un acto penitencial, poniéndose de rodillas, manifestará alguna falta —no pecados ni cuestiones de conciencia—, diciendo al comenzar:</p>
+    <p class="tx"><b>«En la presencia de Dios Nuestro Señor me acuso…»</b></p>
+    <p class="rub">y al terminar:</p>
+    <p class="tx"><b>«… por estas culpas pido perdón y penitencia».</b></p>
+    <p class="rub">Quien dirige sugiere una breve oración o una pequeña mortificación, según es costumbre.</p>`;
+}
+const confLaico = () => `<p class="rub">Si quien dirige el Círculo no es sacerdote, rezan todos juntos, una sola vez, el Confíteor:</p>
+    <p class="tx lat">${confiteor(false)}</p>
+    <p class="rub">Después se dice:</p>
+    ${vr('V', 'Misereátur nostri omnípotens Deus, et, dimíssis peccátis nostris, perdúcat nos ad vitam ætérnam.', 'lat')}
+    ${vr('R', '<b>Amen.</b>', 'lat')}
+    ${vr('V', `A vínculis peccatórum nostrórum ${cruz} <span class="rub" style="font-size:.85em">(santiguarse)</span> absólvat nos omnípotens et miséricors Dóminus.`, 'lat')}
+    ${vr('R', '<b>Amen.</b>', 'lat')}`;
+const confSacerdote = () => `<p class="rub">Si quien dirige el Círculo es sacerdote, reza el Confíteor él:</p>
+    <p class="tx lat">${confiteor(false)}</p>
+    <p class="rub">Después todos responden:</p>
+    ${vr('V', 'Misereátur tui omnípotens Deus, et, dimíssis peccátis tuis, perdúcat te ad vitam ætérnam.', 'lat')}
+    ${vr('R', '<b>Amen.</b>', 'lat')}
+    <p class="rub">A continuación todos, excepto el sacerdote que dirige, rezan el Confíteor y en vez de «vobis, fratres» y «vos, fratres» dicen «tibi, pater» y al final «te, pater»:</p>
+    <p class="tx lat">${confiteor(true)}</p>
+    ${vr('V', 'Misereátur vestri omnípotens Deus, et, dimíssis peccátis vestris, perdúcat vos ad vitam ætérnam.', 'lat')}
+    ${vr('R', '<b>Amen.</b>', 'lat')}
+    ${vr('V', `A vínculis peccatórum nostrórum ${cruz} <span class="rub" style="font-size:.85em">(santiguarse)</span> absólvat nos omnípotens et miséricors Dóminus.`, 'lat')}
+    ${vr('R', '<b>Amen.</b>', 'lat')}`;
+
+function inicio() {
+  return `<section class="hero">
+      <h1>Círculo de estudios</h1>
+      <p>Las ocho partes del Círculo, paso a paso, con las oraciones, el plan de vida y el examen.</p>
+      <div class="cta"><a class="btn gold" href="#parte-1">Empezar el Círculo</a><a class="btn" href="#preparar">Preparar</a></div>
+    </section>
+    <h2 class="lh">Partes del Círculo</h2>
+    <div class="list">${PARTES.map((p, i) => `<button class="row" data-go="parte-${i + 1}"><span class="n">${p.n}</span><span class="t">${p.t}${p.s ? `<small>${p.s}</small>` : ''}${p.p ? `<small class="pos" style="margin-top:4px">${p.p === 'De pie' ? icoPie : icoRod} ${p.p}</small>` : ''}${p.nota && prep.notas[p.nota] ? '<small style="color:var(--gold)">Notas preparadas</small>' : ''}</span><span class="ch">›</span></button>`).join('')}</div>
+    <p class="foot">Texto del guion: Apud Collegii Romani Sanctæ Crucis · Copyright © Prælatura Sanctæ Crucis et Operis Dei, 2019 (pro manuscripto).</p>`;
+}
+
+function preparar() {
+  return `<section class="parte prep">
+    <h1 style="margin-top:22px">Preparar el Círculo</h1>
+    <p class="om">Se guarda solo en este dispositivo.</p>
+    <label class="f">Quién dirige</label>
+    <div class="tabs2" role="group" aria-label="Quién dirige el Círculo">
+      <button type="button" data-sac="0" aria-pressed="${!prep.sacerdote}">No es sacerdote</button>
+      <button type="button" data-sac="1" aria-pressed="${prep.sacerdote}">Es sacerdote</button>
+    </div>
+    ${[
+      ['evangelio', 'II. Comentario del Evangelio'],
+      ['norma', 'IV. Comentario de una Norma o Costumbre', 'O de algún aspecto del espíritu de la Obra'],
+      ['lectura', 'VI. Lectura y comentario', 'De algún libro espiritual, o plática'],
+      ['asuntos', 'VII. Charla sobre asuntos de la Obra'],
+    ].map(([k, t, s]) => `<label class="f" for="n-${k}">${t}${s ? `<small>${s}</small>` : ''}</label><textarea id="n-${k}" data-nota="${k}" placeholder="Ideas, citas o referencias para esta parte">${esc(prep.notas[k] || '')}</textarea>`).join('')}
+    <label class="f">V. Preguntas del examen<small>Desmarca las que vayas a omitir y añade, si quieres, un comentario para resaltar o explicar mejor alguna.</small></label>
+    <div class="list">${EXAMEN.map((q, i) => {
+      const off = prep.omitir.includes(i + 1);
+      return `<label class="chk ${off ? 'off' : ''}"><input type="checkbox" data-omit="${i + 1}" ${off ? '' : 'checked'}><span><b>${i + 1}.</b> ${q}</span>${off ? '' : `<input class="qc" data-com="${i + 1}" placeholder="Comentario (opcional)" value="${esc(prep.comentarios[i + 1] || '')}">`}</label>`;
+    }).join('')}</div>
+    <div class="cta" style="margin-top:20px"><button class="btn" type="button" id="todas">Marcar todas</button><button class="btn" type="button" id="limpiar">Borrar notas</button></div>
+    <p class="saved" id="saved" role="status"></p>
+    <div class="cta"><a class="btn gold" href="#parte-1">Empezar el Círculo</a></div>
+  </section>`;
+}
+
+const dots = $('#dots');
+dots.innerHTML = PARTES.map(() => '<i></i>').join('');
+let actual = 0;
+function ver() {
+  const h = location.hash.slice(1);
+  const m = h.match(/^parte-([1-8])$/);
+  const enParte = !!m;
+  $('#back').hidden = !h || h === 'inicio';
+  $('#brand').hidden = !$('#back').hidden;
+  $('#ht').hidden = $('#back').hidden;
+  $('#pn').hidden = !enParte;
+  if (enParte) {
+    actual = +m[1] - 1;
+    const p = PARTES[actual];
+    $('#ht').textContent = p.t;
+    app.innerHTML = `<section class="parte"><p class="kk">PARTE ${p.n}</p><h1>${p.t}</h1><div class="orn">✠</div>${cuerpo[actual]()}</section>`;
+    $('#prev').disabled = actual === 0;
+    $('#prev').textContent = actual ? '‹ ' + PARTES[actual - 1].n : '';
+    $('#next').textContent = actual < 7 ? PARTES[actual + 1].n + ' ›' : 'Terminar';
+    [...dots.children].forEach((d, i) => d.classList.toggle('on', i === actual));
+    document.title = p.t + ' · Círculo de estudios';
+  } else if (h === 'preparar') {
+    $('#ht').textContent = 'Preparar';
+    app.innerHTML = preparar();
+    document.title = 'Preparar · Círculo de estudios';
+  } else {
+    app.innerHTML = inicio();
+    document.title = 'Círculo de estudios';
+  }
+  window.scrollTo(0, 0);
+}
+window.addEventListener('hashchange', ver);
+
+$('#prev').onclick = () => actual > 0 && (location.hash = 'parte-' + actual);
+$('#next').onclick = () => (location.hash = actual < 7 ? 'parte-' + (actual + 2) : 'inicio');
+$('#back').onclick = () => (location.hash = 'inicio');
+document.addEventListener('keydown', (e) => {
+  if (!/^#parte-/.test(location.hash) || e.target.matches('textarea,input')) return;
+  if (e.key === 'ArrowRight') $('#next').click();
+  if (e.key === 'ArrowLeft' && actual > 0) $('#prev').click();
+});
+
+let aviso;
+const guardado = () => {
+  guardar();
+  const s = $('#saved');
+  if (s) { s.textContent = 'Guardado'; clearTimeout(aviso); aviso = setTimeout(() => (s.textContent = ''), 1500); }
+};
+app.addEventListener('click', (e) => {
+  const go = e.target.closest('[data-go]');
+  if (go) location.hash = go.dataset.go;
+  const sac = e.target.closest('[data-sac]');
+  if (sac) {
+    prep.sacerdote = sac.dataset.sac === '1';
+    guardar();
+    const y = window.scrollY;
+    ver();
+    window.scrollTo(0, y);
+  }
+  const q = e.target.closest('.preg');
+  if (q) { document.querySelectorAll('.preg.on').forEach((x) => x !== q && x.classList.remove('on')); q.classList.toggle('on'); }
+  if (e.target.id === 'todas') { prep.omitir = []; guardar(); ver(); }
+  if (e.target.id === 'limpiar') { prep.notas = {}; prep.comentarios = {}; guardar(); ver(); }
+});
+app.addEventListener('input', (e) => {
+  const t = e.target;
+  if (t.dataset.nota) { prep.notas[t.dataset.nota] = t.value; guardado(); }
+  if (t.dataset.com) { prep.comentarios[t.dataset.com] = t.value; guardado(); }
+});
+app.addEventListener('change', (e) => {
+  const n = +e.target.dataset.omit;
+  if (!n) return;
+  prep.omitir = e.target.checked ? prep.omitir.filter((x) => x !== n) : [...prep.omitir, n];
+  guardar();
+  const y = window.scrollY;
+  ver();
+  window.scrollTo(0, y);
+});
+
+// Apariencia
+const TAM = [[16, 'A−'], [18, 'A'], [21, 'A+'], [24, 'A++']];
+const TEMA = [['', 'Automático'], ['dark', 'Noche'], ['light', 'Claro']];
+function apariencia() {
+  document.documentElement.style.setProperty('--fs', prep.fs + 'px');
+  if (prep.tema) document.documentElement.dataset.theme = prep.tema;
+  $('#tam').innerHTML = '<span>Tamaño</span>' + TAM.map(([v, l]) => `<button type="button" data-fs="${v}" aria-pressed="${prep.fs === v}">${l}</button>`).join('');
+  $('#tema').innerHTML = '<span>Fondo</span>' + TEMA.map(([v, l]) => `<button type="button" data-tema="${v}" aria-pressed="${prep.tema === v}">${l}</button>`).join('');
+}
+$('#aa').onclick = () => {
+  const p = $('#ajustes');
+  p.hidden = !p.hidden;
+  $('#aa').setAttribute('aria-expanded', String(!p.hidden));
+};
+$('#ajustes').addEventListener('click', (e) => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  if (b.dataset.fs) prep.fs = +b.dataset.fs;
+  if ('tema' in b.dataset) {
+    prep.tema = b.dataset.tema;
+    if (prep.tema) document.documentElement.dataset.theme = prep.tema;
+    else delete document.documentElement.dataset.theme;
+  }
+  guardar();
+  apariencia();
+});
+apariencia();
+ver();
+}
+</script>
+</body>
+</html>
