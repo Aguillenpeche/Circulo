@@ -5,7 +5,7 @@ import { Copias } from './Copias.jsx';
 import { copiasCirculo } from './copiasCirculo.js';
 import { version } from '../package.json';
 import { createRoot } from 'react-dom/client';
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { PLAN, EXAMEN, confiteor } from './datos';
 import { Evangelio } from './Evangelio';
 
@@ -342,6 +342,39 @@ const conTexto = (c?: Record<string, string | number>) =>
     .filter((k) => k !== 'cambiado' && String(c![k]).trim())
     .sort((a, b) => +a - +b);
 
+// El textarea conserva el desplazamiento y la selección nativos. En pantallas
+// táctiles la marca sigue visible cuando el sistema oculta la barra al soltar.
+function CampoNotas({ value, ...props }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
+  const campo = useRef<HTMLTextAreaElement>(null);
+  const marca = useRef<HTMLSpanElement>(null);
+  function actualizar() {
+    const el = campo.current;
+    const barra = marca.current;
+    if (!el || !barra) return;
+    const recorrido = el.scrollHeight - el.clientHeight;
+    barra.hidden = recorrido <= 1;
+    if (barra.hidden || !barra.offsetWidth) return;
+    const pista = barra.parentElement!.clientHeight - 2 * barra.offsetTop;
+    const alto = Math.max(22, pista * el.clientHeight / el.scrollHeight);
+    const avance = Math.max(0, Math.min(1, el.scrollTop / recorrido));
+    barra.style.height = alto + 'px';
+    barra.style.transform = 'translateY(' + (pista - alto) * avance + 'px)';
+  }
+  useLayoutEffect(actualizar, [value]);
+  useLayoutEffect(() => {
+    const observador = new ResizeObserver(actualizar);
+    observador.observe(campo.current!);
+    document.fonts.ready.then(actualizar);
+    return () => observador.disconnect();
+  }, []);
+  return (
+    <label className="campo-notas">
+      <textarea {...props} ref={campo} value={value} onScroll={actualizar} />
+      <span className="barra-notas" ref={marca} aria-hidden="true" />
+    </label>
+  );
+}
+
 function CajaNotas({
   parte,
   fecha,
@@ -357,15 +390,6 @@ function CajaNotas({
 }) {
   const [ok, setOk] = useState('');
   const t = useRef(0);
-  const area = useRef<HTMLTextAreaElement>(null);
-  const texto = String(notas[fecha]?.[parte] ?? '');
-  // El recuadro crece con lo escrito, sin barra de desplazamiento propia.
-  useLayoutEffect(() => {
-    const el = area.current;
-    if (!el) return;
-    el.style.height = 'auto';
-    el.style.height = Math.max(el.scrollHeight + 2, 170) + 'px';
-  }, [texto]);
   return (
     <section className="mis" aria-label="Mis notas de esta parte">
       <h4>
@@ -381,14 +405,17 @@ function CajaNotas({
           onChange={(e) => e.target.value && setFecha(e.target.value)}
         />
       </div>
-      <textarea
-        ref={area}
+      <CampoNotas
+        key={fecha}
+        aria-label="Mis notas"
         placeholder="Escribe aquí lo que quieras recordar de esta parte"
         value={String(notas[fecha]?.[parte] ?? '')}
         onFocus={(e) => {
           const el = e.currentTarget;
           // Espera a que se abra el teclado y deja el recuadro a la vista.
-          setTimeout(() => el.scrollIntoView({ block: 'center', behavior: 'smooth' }), 350);
+          setTimeout(() => {
+            if (document.activeElement === el) el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+          }, 350);
         }}
         onChange={(e) => {
           const bien = escribir(parte, e.target.value);
@@ -547,7 +574,7 @@ function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) =
             {titulo}
             {sub && <small>{sub}</small>}
           </label>
-          <textarea
+          <CampoNotas
             id={'n-' + k}
             placeholder="Ideas, citas o referencias para esta parte"
             value={prep.notas[k] || ''}

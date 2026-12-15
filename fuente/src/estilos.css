@@ -116,7 +116,8 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .tabs a.on::before{content:'';position:absolute;top:-6px;height:3px;width:min(46px,78%);border-radius:0 0 4px 4px;background:currentColor}
 
 /* Preparar */
-.prep textarea{width:100%;min-height:140px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:12px 14px;font-size:16px;line-height:1.5;resize:vertical}
+.prep .campo-notas{border-radius:14px;background:var(--card);padding-block:9px}
+.prep textarea{min-height:120px;resize:vertical}
 .prep label.f{display:block;font-weight:750;margin:18px 4px 8px}
 .prep label.f small{display:block;font-weight:500;color:var(--soft);font-size:13.5px}
 .chk{display:grid;grid-template-columns:28px 1fr;gap:10px;align-items:start;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer}
@@ -133,7 +134,17 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .mis h4 svg{width:18px;height:18px;fill:none;stroke:var(--gold);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .mis .fecha{display:flex;flex-wrap:wrap;align-items:center;gap:8px;color:var(--soft);font-size:14px;margin:4px 0 10px}
 input[type=date]{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card2);padding:0 10px;font-size:16px;color:var(--ink)}
-.mis textarea{width:100%;min-height:170px;font-size:max(16px,var(--fs));border-radius:12px;border:1px solid var(--line);background:var(--card2);padding:12px;font-size:16px;line-height:1.5;resize:vertical}
+/* El margen queda fuera del área que se desplaza para mostrar seis líneas completas. */
+.campo-notas{display:block;position:relative;background:var(--card2);border:1px solid var(--line);border-radius:12px;padding-block:12px;cursor:text}
+.campo-notas textarea{display:block;width:100%;padding:0 12px;margin:0;font-size:16px;line-height:1.5;background:transparent;border:0;overflow-x:hidden;overflow-y:auto;scrollbar-color:var(--gold) transparent}
+.mis textarea{height:144px;resize:none}
+.campo-notas:has(.barra-notas:not([hidden])) textarea{overscroll-behavior-y:contain}
+.barra-notas{display:none}
+@media (pointer:coarse){
+  .campo-notas textarea{padding-right:18px;scrollbar-width:none}
+  .campo-notas textarea::-webkit-scrollbar{display:none}
+  .barra-notas{display:block;position:absolute;right:6px;top:8px;width:4px;border-radius:4px;background:var(--gold);opacity:.8;pointer-events:none}
+}
 .mis .ok{color:var(--soft);font-size:13px;min-height:18px;margin:6px 2px 0}
 .circ{background:var(--card);border:1px solid var(--line);border-radius:18px;margin:12px 0;overflow:hidden}
 .circ summary{list-style:none;display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer}
@@ -201,8 +212,9 @@ body.escribiendo main{padding-bottom:calc(40vh + var(--bot))}
 .pn{animation:.3s var(--suave) backwards asomar}
 @keyframes asomar{from{transform:translateY(100%);opacity:0}to{transform:none;opacity:1}}
 /* Recuadros de escritura */
-textarea,input{transition:border-color .2s ease,box-shadow .2s ease}
-textarea:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--tint);outline:none}
+.campo-notas,input{transition:border-color .2s ease,box-shadow .2s ease}
+.campo-notas:focus-within,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px var(--tint);outline:none}
+.campo-notas textarea:focus{outline:none}
 .ok,.saved{transition:opacity .3s ease}
 /* Cambio de fondo en Aa */
 body,header,.list,.box,.mis,.nota{transition-property:background-color,border-color,color;transition-duration:.3s}
