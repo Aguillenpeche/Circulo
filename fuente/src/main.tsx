@@ -1,3 +1,4 @@
+import './borde-ios.js';
 import { vigilarActualizaciones } from './actualizaciones.js';
 import './estilos.css';
 import './copias.css';

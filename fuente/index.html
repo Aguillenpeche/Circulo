@@ -34,8 +34,26 @@
       #marca-inicial > svg { display: block; width: min(50vmin, 260px); height: auto }
       html[data-tema=noche] #marca-inicial > svg { filter: invert(1) hue-rotate(180deg) brightness(1.2) }
     </style>
+    <style>
+      /* Color estable en la app instalada, sin ocupar espacio en la cabecera. */
+      @supports (-webkit-touch-callout: none) and (-webkit-background-clip: text) {
+        @media (display-mode: standalone) {
+          #color-estado {
+            position: fixed;
+            inset: 0 0 auto;
+            height: 12px;
+            z-index: 22;
+            pointer-events: none;
+            background-color: var(--bg, #fff);
+            -webkit-background-clip: text;
+            background-clip: text;
+          }
+        }
+      }
+    </style>
   </head>
   <body>
+    <div id="color-estado" aria-hidden="true"></div>
     <div id="root"><div id="marca-inicial"><!-- logotipo --></div></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
