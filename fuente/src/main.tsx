@@ -930,7 +930,7 @@ function App() {
                 </svg>
                 Inicio
               </button>
-              <div className={h === 'copias' ? 'ht titulo-copias' : 'ht'}>{titulo}</div>
+              <div className="ht">{titulo}</div>
             </>
           )}
           <button
