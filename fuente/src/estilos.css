@@ -239,3 +239,25 @@ h2.lh{font-weight:var(--fdw);letter-spacing:var(--fdls)}
 .estado-evangelio p{margin:0}
 .estado-evangelio button{min-height:44px;padding:0 14px;border:0;background:transparent;color:var(--gold);font-weight:var(--bold)}
 .evangelio + .mis{margin-top:22px}
+
+.ir-copias {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  min-height:44px;
+  padding-top:6px;
+  border-top:1px solid var(--line);
+  font-weight:700;
+  color:var(--ink);
+  text-decoration:none;
+}
+.ir-copias span { font-size:1.35em; color:var(--soft); }
+.vista .historial {
+  --action:var(--gold);
+  --on-action:var(--sobre-oro);
+  margin:20px auto;
+  max-width:32rem;
+}
+@media (max-width: 355px) {
+  header .titulo-copias { white-space: normal; font-size: 15px; line-height: 1.18; }
+}

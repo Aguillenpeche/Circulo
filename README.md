@@ -47,3 +47,9 @@ npm test        # compila en ../react y pasa las pruebas
 - `scripts/logotipo.py` genera el logotipo, las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos.
 - Las notas, la preparación y el tamaño de letra usan las mismas claves que la versión anterior, así que se conservan en el mismo navegador.
 - La cabecera de la portada muestra la marca en horizontal (símbolo y nombre), como el Misal y Oraciones.
+
+## Copias de seguridad
+
+Abre **Aa → Copias de seguridad**. El historial incluye las notas por fecha, los comentarios y las notas de preparación, las preguntas omitidas, la elección de quién dirige y los ajustes de lectura. El texto del Evangelio se descarga por separado.
+
+La copia del día se actualiza con los cambios mientras usas la app. En el dispositivo se conservan 12 días de uso, 12 copias manuales, el cambio anterior y 3 copias previas a restaurar. Antes de cambiar de móvil o borrar la aplicación, pulsa **Descargar copia**. El archivo incluye las notas en texto legible. Guárdalo en privado y usa **Abrir archivo** para recuperarlo. Se pide confirmación antes de sustituir los datos.

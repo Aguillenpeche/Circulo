@@ -1,5 +1,8 @@
 import { vigilarActualizaciones } from './actualizaciones.js';
 import './estilos.css';
+import './copias.css';
+import { Copias } from './Copias.jsx';
+import { copiasCirculo } from './copiasCirculo.js';
 import { version } from '../package.json';
 import { createRoot } from 'react-dom/client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
@@ -31,6 +34,7 @@ function leer<T>(clave: string, defecto: T): T {
 function guardar(clave: string, valor: unknown) {
   try {
     localStorage.setItem(clave, JSON.stringify(valor));
+    window.dispatchEvent(new Event('circulo-guardado'));
     return true;
   } catch {
     return false;
@@ -697,6 +701,33 @@ function App() {
   const h = useHash();
   const [prep, setPrep] = useState(inicialPrep);
   const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
+  const [copias] = useState(() => copiasCirculo(KEY, KEYN, inicialPrep,
+    (d: { prep: Prep; notas: Notas }) => { setNotas(d.notas); setPrep(d.prep); }));
+  useEffect(() => {
+    const limpiar = copias.iniciar();
+    let espera = 0;
+    // Agrupar las pulsaciones de un mismo texto y completar la copia al salir.
+    function completar() {
+      clearTimeout(espera);
+      espera = 0;
+      void copias.automatica();
+    }
+    function alGuardar() {
+      clearTimeout(espera);
+      espera = window.setTimeout(completar, 550);
+    }
+    function alSalir() { if (espera) completar(); }
+    window.addEventListener('circulo-guardado', alGuardar);
+    window.addEventListener('hashchange', alSalir);
+    document.addEventListener('visibilitychange', alSalir);
+    return () => {
+      limpiar();
+      clearTimeout(espera);
+      window.removeEventListener('circulo-guardado', alGuardar);
+      window.removeEventListener('hashchange', alSalir);
+      document.removeEventListener('visibilitychange', alSalir);
+    };
+  }, [copias]);
   const [fecha, setFechaS] = useState(() => {
     try {
       return sessionStorage.getItem('circulo-sesion') === hoy()
@@ -804,7 +835,7 @@ function App() {
   }, [actual]);
 
   // Orden de las pantallas para decidir hacia dónde se desliza la nueva.
-  const orden = actual >= 0 ? actual + 1 : h === 'notas' ? 10 : h === 'preparar' ? 11 : 0;
+  const orden = actual >= 0 ? actual + 1 : h === 'notas' ? 10 : h === 'preparar' ? 11 : h === 'copias' ? 12 : 0;
   const previa = useRef(orden);
   const dir = orden === previa.current ? 'aparece' : orden > previa.current ? 'desde-derecha' : 'desde-izquierda';
   useEffect(() => {
@@ -812,7 +843,7 @@ function App() {
   }, [orden]);
 
   const enInicio = !h || h === 'inicio';
-  const titulo = actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : '';
+  const titulo = actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : h === 'copias' ? 'Copias de seguridad' : '';
   useEffect(() => {
     document.title = (titulo ? titulo + ' · ' : '') + 'Círculo de estudios';
   }, [titulo]);
@@ -871,6 +902,9 @@ function App() {
         }}
       />
     );
+  else if (h === 'copias') contenido = (
+    <Copias servicio={copias} contenido="La copia del día se actualiza al guardar tus notas, la preparación del Círculo y los ajustes. El archivo descargado contiene tus notas personales." />
+  );
   else contenido = <Inicio prep={prep} />;
 
   return (
@@ -894,7 +928,7 @@ function App() {
                 </svg>
                 Inicio
               </button>
-              <div className="ht">{titulo}</div>
+              <div className={h === 'copias' ? 'ht titulo-copias' : 'ht'}>{titulo}</div>
             </>
           )}
           <button
@@ -925,6 +959,9 @@ function App() {
                 </button>
               ))}
             </div>
+            <a className="ir-copias" href="#copias" onClick={() => setPanel(false)}>
+              Copias de seguridad <span aria-hidden="true">›</span>
+            </a>
             <small className="version-app">Versión {version}</small>
           </div>
         )}
