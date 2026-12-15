@@ -1,5 +1,6 @@
 import { vigilarActualizaciones } from './actualizaciones.js';
 import './estilos.css';
+import { version } from '../package.json';
 import { createRoot } from 'react-dom/client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLAN, EXAMEN, confiteor } from './datos';
@@ -924,6 +925,7 @@ function App() {
                 </button>
               ))}
             </div>
+            <small className="version-app">Versión {version}</small>
           </div>
         )}
       </header>

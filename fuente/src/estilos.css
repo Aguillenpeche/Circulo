@@ -28,6 +28,7 @@ header .in{max-width:760px;margin:0 auto;display:flex;align-items:center;gap:10p
 .ht{flex:1;text-align:center;font-weight:760;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:800}
 .panel{max-width:760px;margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px}
+.panel .version-app{font-size:13px;line-height:1.4;color:var(--soft);text-align:center}
 .seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
 .seg span{color:var(--soft);font-size:14px;margin-right:4px;min-width:6.5em}
 .seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px}
