@@ -8,11 +8,16 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 
 - **Las ocho partes**, una por pantalla: invocación al Espíritu Santo, comentario del Evangelio, lectura del plan de vida, comentario de una Norma o Costumbre, examen, lectura o plática, charla sobre asuntos de la Obra y Preces.
 - **Postura marcada** en cada parte (de rodillas, de pie).
+- **Evangelio del día** en la [parte II](https://aguillenpeche.github.io/Circulo/react/#parte-2). Se abre completo, con la cita y la fecha. Toca la cita para plegar el texto y escribir en **Mis notas**. Las notas de preparación siguen en un apartado independiente.
 - **Examen** con las 33 preguntas, el Adiutorium, el Confíteor y el acto penitencial.
 - **Confíteor** según dirija o no un sacerdote, con la forma «tibi, pater / te, pater» para los asistentes.
 - **Preparar el Círculo**: notas para las partes II, IV, VI y VII, preguntas del examen que se omiten y comentarios a cada pregunta. Se guarda solo en el móvil de quien prepara.
 - **Mis notas**: quien asiste puede escribir notas en el comentario del Evangelio, el de la Norma o Costumbre, el examen y la lectura, con la fecha del Círculo. En la pestaña «Mis notas» están todas, ordenadas por fecha, con buscador y botón para copiarlas. Se guardan solo en su móvil.
 - **Tamaño de letra y fondo** (automático, noche o claro).
+
+## Actualizaciones
+
+Cuando hay una versión nueva lista, al abrir la app o volver a ella puedes elegir **Actualizar ahora** o **Más tarde**. Si lo dejas para más tarde, seguirás usando la misma versión aunque cierres la app. Se te volverá a preguntar al abrirla. La primera instalación no muestra este aviso. El Evangelio se renueva por separado.
 
 ## Instalar en el móvil
 
@@ -20,6 +25,10 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 - Android: abre el enlace en Chrome → menú ⋮ → Añadir a pantalla de inicio.
 
 ## Texto
+
+El Evangelio se toma de las [lecturas del Misal](https://aguillenpeche.github.io/MisalRomano/lecturas.json) para la fecha del Círculo. Se usa **Misa de cada día** y, si falta el pasaje, **Ciudad Redonda**. Leccionario © Conferencia Episcopal Española.
+
+La app conserva en el dispositivo hasta 60 fechas descargadas para leerlas sin conexión. Si eliges una fecha sin lectura disponible, puedes seguir consultando y escribiendo tus notas. La consulta del leccionario no envía notas ni fechas seleccionadas.
 
 Texto del guion: Apud Collegii Romani Sanctæ Crucis · Copyright © Prælatura Sanctæ Crucis et Operis Dei, 2019 (pro manuscripto).
 

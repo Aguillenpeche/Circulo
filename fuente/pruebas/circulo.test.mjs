@@ -51,12 +51,13 @@ test('El texto del guion está completo', () => {
     assert.ok(js.includes(t), t);
 });
 
-test('El servicio sin conexión guarda la app y pide primero a la red la página y el arranque', () => {
+test('El servicio sin conexión guarda la app y mantiene la versión elegida y renueva el arranque', () => {
   const sw = leer('sw.js');
   assert.doesNotMatch(sw, /__HASH__|__FILES__/);
   const lista = JSON.parse(sw.match(/const files = (\[.*\]);/)[1]);
   assert.ok(lista.includes('./') && lista.includes('manifest.webmanifest'));
   for (const f of lista.filter((f) => f !== './')) assert.ok(existsSync(new URL(f, out)), f);
   assert.ok(!lista.some((f) => f.startsWith('arranque-')));
-  assert.match(sw, /const fresca = portada \|\| href === base;/);
+  assert.match(sw, /const fresca = !!portada;/);
+  assert.match(sw, /versiones\.elegida\(\)/);
 });

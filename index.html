@@ -187,6 +187,10 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .acc button{min-height:42px;padding:0 14px;border-radius:12px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px}
 .acc button.gold{background:var(--gold);border-color:var(--gold);color:#13243A}
 .acc button.rojo{color:var(--red)}
+#pasaje{overflow-wrap:anywhere}
+#pasaje summary{color:var(--gold);font-size:var(--fs);font-weight:700;line-height:1.45;cursor:pointer;padding:10px 0}
+#pasaje small{color:var(--soft)}
+#pasaje .acc{justify-content:center}
 .buscar{width:100%;min-height:46px;border-radius:14px;border:1px solid var(--line);background:var(--card);padding:0 14px;font-size:16px;margin:6px 0 4px}
 .nuevo{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0 4px;color:var(--soft);font-size:14px}
 </style>
@@ -271,7 +275,17 @@ let notas = {}; // { 'AAAA-MM-DD': { '1': 'texto', ..., cambiado: marca de tiemp
 try { notas = JSON.parse(localStorage.getItem(KEYN) || '{}') || {}; } catch {}
 const guardarNotas = () => { try { localStorage.setItem(KEYN, JSON.stringify(notas)); return true; } catch { return false; } };
 const hoy = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
-let fechaActual = sessionStorage.getItem('circulo-fecha') || hoy();
+let fechaActual = hoy();
+try {
+  if (sessionStorage.getItem('circulo-sesion') === hoy())
+    fechaActual = sessionStorage.getItem('circulo-fecha') || hoy();
+} catch {}
+function recordarFecha() {
+  try {
+    sessionStorage.setItem('circulo-fecha', fechaActual);
+    sessionStorage.setItem('circulo-sesion', hoy());
+  } catch {}
+}
 const fechaLarga = (f) => new Date(f + 'T12:00:00').toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }).replace(/^./, (c) => c.toUpperCase());
 const conTexto = (c) => Object.keys(c || {}).filter((k) => k !== 'cambiado' && String(c[k]).trim()).sort((a, b) => a - b);
 const icoNota = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4"/></svg>';
@@ -333,7 +347,7 @@ const cuerpo = [
     ${vr('V', `In nómine Patris ${cruz} et Fílii et Spíritus Sancti. <b>Amen.</b>`, 'lat')}
     <p class="tx lat">Sancta María, Spes Nostra, Sedes Sapiéntiæ.</p>
     ${vr('R', '<b>Ora pro nobis.</b>', 'lat')}`,
-  () => nota('evangelio', 'Comentario del Evangelio'),
+  () => '<section id="evangelio" aria-label="Evangelio del día"><p class="om">' + esc(fechaLarga(fechaActual)) + '</p><div id="pasaje"></div></section>',
   () => `${postura('De pie')}
     <p class="rub">Lo hace quien dirige y todos oyen esta lectura de pie.</p>
     <h3>Plan de vida</h3>
@@ -429,10 +443,39 @@ function preparar() {
   </section>`;
 }
 
+let dejarEvangelio;
+async function mostrarEvangelio() {
+  const panel = $('#pasaje');
+  if (!panel) return;
+  dejarEvangelio?.();
+  const fallo = (texto) => {
+    panel.innerHTML = '<p class="om" role="status">' + texto + '</p><div class="acc"><button type="button">Reintentar</button></div>';
+    panel.querySelector('button').onclick = mostrarEvangelio;
+  };
+  try {
+    const { seguirEvangelio } = await import('./evangelio.js');
+    if (!panel.isConnected) return;
+    dejarEvangelio = seguirEvangelio(fechaActual, (e, estado) => {
+      if (!panel.isConnected) return;
+      if (estado === 'cargando') {
+        panel.innerHTML = '<p class="om" role="status">Cargando el Evangelio…</p>';
+      } else if (e) {
+        const abrir = panel.querySelector('details')?.open !== false;
+        panel.innerHTML = '<details' + (abrir ? ' open' : '') + '><summary>' + esc(e.cita || 'Evangelio del día') +
+          '</summary>' + e.texto.map((p) => '<p class="tx">' + esc(p) + '</p>').join('') +
+          (e.fin ? '<p class="tx"><b>' + esc(e.fin) + '</b></p>' : '') +
+          '<small>' + esc(e.edicion) + ' · Leccionario © CEE</small></details>';
+      } else fallo(estado === 'sin-fecha' ? 'No hay Evangelio disponible para esta fecha.' : 'No se ha podido cargar el Evangelio. Puedes seguir tomando notas.');
+    });
+  } catch { fallo('No se ha podido cargar el Evangelio. Puedes seguir tomando notas.'); }
+}
+
 const dots = $('#dots');
 dots.innerHTML = PARTES.map(() => '<i></i>').join('');
 let actual = 0;
 function ver() {
+  dejarEvangelio?.();
+  dejarEvangelio = null;
   const h = location.hash.slice(1);
   const m = h.match(/^parte-([1-8])$/);
   const enParte = !!m;
@@ -445,6 +488,10 @@ function ver() {
     const p = PARTES[actual];
     $('#ht').textContent = p.t;
     app.innerHTML = `<section class="parte"><p class="kk">PARTE ${p.n}</p><h1>${p.t}</h1><div class="orn">✠</div>${cuerpo[actual]()}${CON_NOTAS.includes(actual + 1) ? cajaNotas(actual + 1) : ''}</section>`;
+    if (actual === 1) {
+      app.querySelector('.parte').insertAdjacentHTML('beforeend', nota('evangelio', 'Comentario del Evangelio'));
+      mostrarEvangelio();
+    }
     $('#prev').disabled = actual === 0;
     $('#prev').textContent = actual ? '‹ ' + PARTES[actual - 1].n : '';
     $('#next').textContent = actual < 7 ? PARTES[actual + 1].n + ' ›' : 'Terminar';
@@ -487,7 +534,7 @@ const guardado = () => {
   if (s) { s.textContent = 'Guardado'; clearTimeout(aviso); aviso = setTimeout(() => (s.textContent = ''), 1500); }
 };
 app.addEventListener('click', (e) => {
-  if (e.target.closest('a[href="#parte-1"]')) { fechaActual = hoy(); sessionStorage.setItem('circulo-fecha', fechaActual); }
+  if (e.target.closest('a[href="#parte-1"], [data-go="parte-2"]')) { fechaActual = hoy(); recordarFecha(); }
   const go = e.target.closest('[data-go]');
   if (go) location.hash = go.dataset.go;
   const sac = e.target.closest('[data-sac]');
@@ -502,13 +549,13 @@ app.addEventListener('click', (e) => {
   if (q) { document.querySelectorAll('.preg.on').forEach((x) => x !== q && x.classList.remove('on')); q.classList.toggle('on'); }
   if (e.target.id === 'empezar-notas') {
     fechaActual = $('#fecha-nueva').value || hoy();
-    sessionStorage.setItem('circulo-fecha', fechaActual);
+    recordarFecha();
     location.hash = 'parte-1';
   }
   const ab = e.target.closest('[data-abrir]');
   if (ab) {
     fechaActual = ab.dataset.abrir;
-    sessionStorage.setItem('circulo-fecha', fechaActual);
+    recordarFecha();
     const k = conTexto(notas[fechaActual]);
     location.hash = 'parte-' + (k.at(-1) || 1);
   }
@@ -558,7 +605,7 @@ app.addEventListener('input', (e) => {
 app.addEventListener('change', (e) => {
   if (e.target.id === 'fecha-circulo' && e.target.value) {
     fechaActual = e.target.value;
-    sessionStorage.setItem('circulo-fecha', fechaActual);
+    recordarFecha();
     const y = window.scrollY;
     ver();
     window.scrollTo(0, y);

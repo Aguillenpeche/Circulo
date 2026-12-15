@@ -1,7 +1,9 @@
+import { vigilarActualizaciones } from './actualizaciones.js';
 import './estilos.css';
 import { createRoot } from 'react-dom/client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { PLAN, EXAMEN, confiteor } from './datos';
+import { Evangelio } from './Evangelio';
 
 /* ---------- Datos guardados en el móvil (mismas claves que la versión anterior) ---------- */
 
@@ -625,7 +627,7 @@ function Inicio({ prep }: { prep: Prep }) {
       <h2 className="lh">Partes del Círculo</h2>
       <div className="list">
         {PARTES.map((p, i) => (
-          <a className="row" href={'#parte-' + (i + 1)} key={p.n}>
+          <a className="row" href={'#parte-' + (i + 1)} key={p.n} data-empezar={i === 1 ? '' : undefined}>
             <span className="n">{p.n}</span>
             <span className="t">
               {p.t}
@@ -694,7 +696,15 @@ function App() {
   const h = useHash();
   const [prep, setPrep] = useState(inicialPrep);
   const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
-  const [fecha, setFechaS] = useState(() => sessionStorage.getItem('circulo-fecha') || hoy());
+  const [fecha, setFechaS] = useState(() => {
+    try {
+      return sessionStorage.getItem('circulo-sesion') === hoy()
+        ? sessionStorage.getItem('circulo-fecha') || hoy()
+        : hoy();
+    } catch {
+      return hoy();
+    }
+  });
   const [panel, setPanelS] = useState(false);
   const [cerrando, setCerrando] = useState(false);
   // El panel se cierra con una breve animación antes de desaparecer.
@@ -723,6 +733,7 @@ function App() {
     setFechaS(f);
     try {
       sessionStorage.setItem('circulo-fecha', f);
+      sessionStorage.setItem('circulo-sesion', hoy());
     } catch {}
   };
   const escribir = (parte: number, txt: string) => {
@@ -819,7 +830,7 @@ function App() {
         {n === 3 && <PlanDeVida />}
         {n === 5 && <Examen prep={prep} cambiar={cambiar} />}
         {n === 8 && <Preces />}
-        {n === 2 && <NotaDirector clave="evangelio" titulo="Comentario del Evangelio" prep={prep} />}
+        {n === 2 && <Evangelio key={fecha} fecha={fecha} rotulo={fechaLarga(fecha)} />}
         {n === 4 && (
           <NotaDirector
             clave="norma"
@@ -834,6 +845,7 @@ function App() {
         {CON_NOTAS.includes(n) && (
           <CajaNotas parte={n} fecha={fecha} setFecha={setFecha} notas={notas} escribir={escribir} />
         )}
+        {n === 2 && <NotaDirector clave="evangelio" titulo="Comentario del Evangelio" prep={prep} />}
       </section>
     );
   } else if (h === 'preparar') contenido = <Preparar prep={prep} cambiar={cambiar} />;
@@ -863,7 +875,7 @@ function App() {
   return (
     <div
       onClick={(e) => {
-        // «Empezar el Círculo» desde la portada usa la fecha de hoy.
+        // Al empezar o abrir directamente el Evangelio desde la portada se usa la fecha de hoy.
         if ((e.target as Element).closest('[data-empezar]')) setFecha(hoy());
       }}
     >
@@ -991,5 +1003,10 @@ document.addEventListener('selectstart', (e) => {
 createRoot(document.getElementById('root')!).render(<App />);
 
 // Funcionamiento sin conexión.
-if ('serviceWorker' in navigator && location.protocol === 'https:')
-  addEventListener('load', () => navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).catch(() => {}));
+if ('serviceWorker' in navigator && window.isSecureContext && import.meta.env.PROD) {
+  addEventListener('load', () => {
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
+      .then((registro) => vigilarActualizaciones(registro, 'Círculo'))
+      .catch(() => {});
+  });
+}
