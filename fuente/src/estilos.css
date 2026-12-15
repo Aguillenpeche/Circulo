@@ -34,7 +34,7 @@ header .back{justify-self:start;white-space:nowrap}
 .back{display:inline-flex;align-items:center;gap:2px;height:44px;padding:0;border:0;background:none;color:var(--gold);font-weight:700;font-size:16px}
 .brand{display:flex;align-items:center;gap:9px;font-weight:800;font-size:19px;letter-spacing:-.02em}
 .brand b{color:var(--gold);font-weight:800}
-.ht{text-align:center;font-weight:760;font-size:16px;line-height:1.28;text-wrap:balance;overflow-wrap:anywhere}
+.ht{text-align:center;font-weight:760;font-size:16px;line-height:1.28;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-width:355px){
   header .ht,header .back{font-size:15px}
 }
