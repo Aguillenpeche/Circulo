@@ -304,7 +304,9 @@ function Examen({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => 
 function Preces() {
   return (
     <>
-      <Rub>Se rezan las Preces.</Rub>
+      <p className="rub" style={{ textAlign: 'center' }}>
+        Se rezan las Preces.
+      </p>
       <Orn />
       <p className="om">Final del Círculo</p>
       <div className="cta" style={{ marginTop: 18 }}>
