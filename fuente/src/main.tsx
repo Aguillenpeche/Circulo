@@ -703,14 +703,26 @@ const Marca = () => (
 
 /* ---------- Aplicación ---------- */
 
+function ordenPantalla(h: string) {
+  const parte = h.match(/^parte-([1-8])$/);
+  return parte ? +parte[1] : h === 'notas' ? 10 : h === 'preparar' ? 11 : h === 'copias' ? 12 : 0;
+}
+
+// La transición pertenece a la navegación. Abrir Aa no debe reiniciar la animación de la lectura.
 function useHash() {
-  const [h, setH] = useState(location.hash.slice(1));
+  const [vista, setVista] = useState(() => ({ h: location.hash.slice(1), dir: 'aparece' }));
   useEffect(() => {
-    const f = () => setH(location.hash.slice(1));
+    const f = () => {
+      const h = location.hash.slice(1);
+      setVista((previa) => {
+        const avance = ordenPantalla(h) - ordenPantalla(previa.h);
+        return { h, dir: avance === 0 ? 'aparece' : avance > 0 ? 'desde-derecha' : 'desde-izquierda' };
+      });
+    };
     addEventListener('hashchange', f);
     return () => removeEventListener('hashchange', f);
   }, []);
-  return h;
+  return vista;
 }
 
 // Mismo tamaño de texto que el Misal (1,08 rem = 17,28 px) y tres grados más.
@@ -728,7 +740,7 @@ const TEMAS: [Tema, string][] = [
 const COLOR: Record<Tema, string> = { blanco: '#ffffff', claro: '#f7f3ea', noche: '#0e1a2b' };
 
 function App() {
-  const h = useHash();
+  const { h, dir } = useHash();
   const [prep, setPrep] = useState(inicialPrep);
   const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
   const [copias] = useState(() => copiasCirculo(KEY, KEYN, inicialPrep,
@@ -812,7 +824,7 @@ function App() {
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', COLOR[prep.tema]);
   }, [prep.tema, prep.fs]);
 
-  // El contenido empieza justo debajo de la barra, también con el panel Aa abierto.
+  // Solo la barra fija reserva espacio encima de la lectura.
   useLayoutEffect(() => {
     const el = cabecera.current!;
     const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', el.offsetHeight + 'px'));
@@ -839,7 +851,12 @@ function App() {
       e.preventDefault();
       e.stopPropagation();
     };
-    const tecla = (e: KeyboardEvent) => e.key === 'Escape' && setPanel(false);
+    const tecla = (e: KeyboardEvent) => {
+      if (panel && e.key === 'Escape') {
+        setPanel(false);
+        cabecera.current?.querySelector<HTMLButtonElement>('.round')?.focus({ preventScroll: true });
+      }
+    };
     document.addEventListener('pointerdown', abajo);
     document.addEventListener('click', clic, true);
     document.addEventListener('keydown', tecla);
@@ -863,14 +880,6 @@ function App() {
     addEventListener('keydown', f);
     return () => removeEventListener('keydown', f);
   }, [actual]);
-
-  // Orden de las pantallas para decidir hacia dónde se desliza la nueva.
-  const orden = actual >= 0 ? actual + 1 : h === 'notas' ? 10 : h === 'preparar' ? 11 : h === 'copias' ? 12 : 0;
-  const previa = useRef(orden);
-  const dir = orden === previa.current ? 'aparece' : orden > previa.current ? 'desde-derecha' : 'desde-izquierda';
-  useEffect(() => {
-    previa.current = orden;
-  }, [orden]);
 
   const enInicio = !h || h === 'inicio';
   const titulo = actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : h === 'copias' ? 'Copias de seguridad' : '';
@@ -964,6 +973,7 @@ function App() {
           <button
             className="round"
             type="button"
+            aria-controls={panel ? "ajustes" : undefined}
             aria-expanded={panel}
             aria-label="Tamaño de letra y fondo"
             onClick={() => setPanel(!panel)}
@@ -972,7 +982,7 @@ function App() {
           </button>
         </div>
         {panel && (
-          <div className={'panel' + (cerrando ? ' cerrando' : '')}>
+          <div id="ajustes" className={'panel' + (cerrando ? ' cerrando' : '')}>
             <div className="seg">
               <span>Tamaño</span>
               {TAM.map(([v, l]) => (

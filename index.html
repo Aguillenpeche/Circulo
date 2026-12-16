@@ -38,11 +38,17 @@ button{cursor:pointer}
 
 <style>
 /* Barra fija y opaca, como en el Misal: el texto que pasa por debajo no se transparenta */
-header{position:fixed;top:0;left:0;right:0;z-index:20;background-color:var(--bg);box-shadow:0 1px 0 var(--line);padding:calc(10px + var(--top)) max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px)) 10px}
+header{
+  --margen:max(14px,env(safe-area-inset-left,0px),env(safe-area-inset-right,0px));
+  --ancho:760px;
+  position:fixed;top:0;left:0;right:0;z-index:21;
+  background-color:var(--bg);box-shadow:0 1px 0 var(--line);
+  padding:calc(10px + var(--top)) var(--margen) 10px
+}
 /* Inicio y Aa tienen anchos distintos. Las dos columnas iguales centran el título en la pantalla. */
 header .in{
   --lado:min(20vw,72px);
-  max-width:760px;margin:0 auto;
+  max-width:var(--ancho);margin:0 auto;
   display:grid;grid-template-columns:var(--lado) minmax(0,1fr) var(--lado);
   align-items:center;gap:clamp(6px,2vw,10px)
 }
@@ -59,11 +65,22 @@ header .back{justify-self:start;white-space:nowrap}
   header .ht,header .back{font-size:15px}
 }
 .round{width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;font-weight:800}
-.panel{max-width:760px;margin:8px auto 0;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px}
-.panel[hidden]{display:none}
-.seg{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
-.seg span{color:var(--soft);font-size:14px;margin-right:4px;min-width:6.5em}
-.seg button{min-height:40px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px}
+/* Aa flota bajo su botón sin aumentar la altura que mide la cabecera. */
+.round[aria-expanded=true]{background:var(--tint);border-color:var(--gold);color:var(--gold)}
+.panel{
+  position:absolute;top:calc(100% + 8px);right:max(var(--margen),(100% - var(--ancho)) / 2);
+  width:min(332px,100% - 2 * var(--margen));
+  max-height:calc(100dvh - var(--hh,64px) - var(--bot) - 20px);
+  overflow-y:auto;overscroll-behavior:contain;
+  display:grid;gap:12px;padding:14px;
+  background:var(--card);border:1px solid var(--line);border-radius:18px;
+  box-shadow:0 8px 28px #08182929,0 2px 6px #0818290d
+}
+.seg{display:flex;gap:6px;align-items:center}
+.seg span{color:var(--soft);font-size:14px;flex:0 0 62px}
+.seg button{flex:1;min-height:44px;padding:0 2px;border-radius:999px;border:1px solid var(--line);background:var(--card2);font-weight:700;font-size:14px}
+#tema button:first-of-type{flex:1.55}
+@media (max-width:359px){.seg{flex-wrap:wrap}.seg span{flex-basis:100%}}
 .seg button[aria-pressed=true]{background:var(--gold);color:#13243A;border-color:var(--gold)}
 </style>
 <header>
@@ -685,7 +702,7 @@ $('#ajustes').addEventListener('click', (e) => {
   apariencia();
 });
 apariencia();
-// El contenido empieza justo debajo de la barra, también con el panel Aa abierto.
+// Solo la barra fija reserva espacio encima de la lectura.
 const barra = new ResizeObserver(() => document.documentElement.style.setProperty('--hh', $('header').offsetHeight + 'px'));
 barra.observe($('header'));
 ver();
