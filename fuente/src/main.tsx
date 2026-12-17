@@ -12,6 +12,7 @@ import { examenLocal, preguntasActivas, seguirExamen, subtituloExamen } from '..
 import original from '../../examen.json';
 import simbolo from '../../simbolo.png?inline';
 import { Evangelio } from './Evangelio';
+import { Preguntas as GestorPreguntas } from './Preguntas';
 
 type Preguntas = { id: number; texto: string }[];
 
@@ -569,7 +570,12 @@ function Preparar({ prep, cambiar, preguntas }: ConPreguntas) {
   return (
     <section className="parte prep">
       <h1 style={{ marginTop: 22 }}>Preparar el Círculo</h1>
-      <p className="om">Se guarda solo en este dispositivo.</p>
+      <p className="om">Tus notas y omisiones se guardan en este dispositivo.</p>
+      <a className="enlace-preguntas" href="#preguntas">
+        <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15z" /></svg>
+        <span>Gestionar preguntas<small>Añadir, editar o borrar en GitHub</small></span>
+        <span aria-hidden="true">›</span>
+      </a>
       <label className="f">Quién dirige</label>
       <QuienDirige prep={prep} cambiar={cambiar} />
       {(
@@ -710,7 +716,9 @@ const Marca = () => (
 
 /* ---------- Aplicación ---------- */
 
+const esGestor = (h: string) => /^preguntas(?:\/(?:nueva|[1-9]\d*))?$/.test(h);
 function ordenPantalla(h: string) {
+  if (esGestor(h)) return h === 'preguntas' ? 12 : 13;
   const parte = h.match(/^parte-([1-8])$/);
   return parte ? +parte[1] : h === 'notas' ? 10 : h === 'preparar' ? 11 : h === 'copias' ? 12 : 0;
 }
@@ -893,11 +901,13 @@ function App() {
   }, [actual]);
 
   const enInicio = !h || h === 'inicio';
-  const titulo = actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : h === 'copias' ? 'Copias de seguridad' : '';
+  const gestion = esGestor(h);
+  const destino = h === 'preguntas' ? 'preparar' : gestion ? 'preguntas' : 'inicio';
+  const titulo = gestion ? 'Preguntas' : actual >= 0 ? PARTES[actual].t : h === 'preparar' ? 'Preparar' : h === 'notas' ? 'Mis notas' : h === 'copias' ? 'Copias de seguridad' : '';
   useEffect(() => {
     document.title = (titulo ? titulo + ' · ' : '') + 'Círculo de estudios';
   }, [titulo]);
-  const tab = h === 'preparar' ? 'preparar' : h === 'notas' ? 'notas' : h === 'parte-5' ? 'examen' : 'inicio';
+  const tab = gestion || h === 'preparar' ? 'preparar' : h === 'notas' ? 'notas' : h === 'parte-5' ? 'examen' : 'inicio';
 
   let contenido: ReactNode;
   if (actual >= 0) {
@@ -931,6 +941,7 @@ function App() {
       </section>
     );
   } else if (h === 'preparar') contenido = <Preparar preguntas={preguntas} prep={prep} cambiar={cambiar} />;
+  else if (gestion) contenido = <GestorPreguntas ruta={h} preguntas={preguntas} actualizar={setPreguntas} />;
   else if (h === 'notas')
     contenido = (
       <MisNotas
@@ -972,11 +983,11 @@ function App() {
             </div>
           ) : (
             <>
-              <button className="back" type="button" aria-label="Volver al inicio" onClick={() => (location.hash = 'inicio')}>
+              <button className="back" type="button" aria-label={gestion ? 'Volver a ' + destino : 'Volver al inicio'} onClick={() => (location.hash = destino)}>
                 <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round">
                   <path d="M15 5l-7 7 7 7" />
                 </svg>
-                Inicio
+                {gestion ? 'Atrás' : 'Inicio'}
               </button>
               <div className="ht">{titulo}</div>
             </>
@@ -1018,7 +1029,7 @@ function App() {
         )}
       </header>
       <main>
-        <div key={h || 'inicio'} className={'vista ' + dir}>
+        <div key={gestion ? 'preguntas' : h || 'inicio'} className={'vista ' + dir}>
           {contenido}
         </div>
       </main>

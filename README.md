@@ -17,6 +17,14 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 
 ## Cambiar las preguntas del examen
 
+En **Preparar → [Gestionar preguntas](https://aguillenpeche.github.io/Circulo/react/#preguntas)** puedes buscar las preguntas por texto o número. Pulsa **Añadir pregunta** o toca una de la lista para modificarla. Puedes cambiar la posición sin perder los comentarios ni las omisiones. **Borrar pregunta** pide una segunda confirmación.
+
+**Guardar en GitHub** actualiza `examen.json` en la rama `main` para todos. Para publicar se necesita un [token específico de GitHub](https://github.com/settings/personal-access-tokens/new?name=Circulo+de+estudios&target_name=Aguillenpeche&expires_in=30&contents=write). Elige **Only select repositories**, únicamente **Circulo**, y el permiso **Contents → Read and write**. Ese permiso abarca el contenido del repositorio. Usa el token solo en el campo de acceso, nunca en el texto de una pregunta.
+
+El editor envía las peticiones directamente a la API de GitHub. Mantiene el token en memoria mientras estás en el editor. Al pulsar **Desconectar** o salir de la sección se descarta. La autorización se puede revocar en GitHub. Si otra persona ha modificado el archivo, la aplicación conserva lo que estabas escribiendo para que puedas revisar la nueva versión antes de guardar. La lista se actualiza en este dispositivo cuando GitHub confirma el cambio. Los demás lo verán al volver a abrir la app con conexión una vez que termine la publicación.
+
+### Edición directa del archivo
+
 [Editar examen.json en GitHub](https://github.com/Aguillenpeche/Circulo/edit/main/examen.json). Las dos versiones de la app leen este mismo archivo público. Los cambios se aplican a todos. Los comentarios, las notas y las omisiones se guardan por separado en cada dispositivo.
 
 - Para **editar** una pregunta, cambia únicamente el valor de `texto` y mantén el `id`.

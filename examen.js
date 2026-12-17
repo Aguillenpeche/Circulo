@@ -38,10 +38,12 @@ export function preguntasActivas(preguntas, omitir) {
   return preguntas.map((p, i) => ({ ...p, numero: i + 1 })).filter((p) => !omitidas.has(p.id));
 }
 
-export async function descargarExamen(ruta, signal) {
-  const respuesta = await fetch(ruta, { signal, cache: 'no-cache', credentials: 'omit' });
-  if (!respuesta.ok) throw new Error('Examen no disponible.');
-  const preguntas = validarExamen(await respuesta.json());
+// GitHub Pages puede seguir sirviendo la edición anterior durante el despliegue.
+// Mantener la lista confirmada por GitHub en el dispositivo que la ha publicado.
+const ESPERA = CLAVE + '-publicacion';
+let reciente;
+
+function guardarLista(preguntas) {
   try {
     localStorage.setItem(CLAVE, JSON.stringify(preguntas));
   } catch {
@@ -50,13 +52,37 @@ export async function descargarExamen(ruta, signal) {
   return preguntas;
 }
 
+export function confirmarPublicacion(preguntas) {
+  const hasta = Date.now() + 10 * 60 * 1000;
+  reciente = { preguntas, hasta };
+  guardarLista(preguntas);
+  try { localStorage.setItem(ESPERA, String(hasta)); } catch {}
+}
+
+export async function descargarExamen(ruta, signal) {
+  const respuesta = await fetch(ruta, { signal, cache: 'no-cache', credentials: 'omit' });
+  if (!respuesta.ok) throw new Error('Examen no disponible.');
+  const preguntas = validarExamen(await respuesta.json());
+  let limite = 0;
+  try { limite = Number(localStorage.getItem(ESPERA)); } catch {}
+  const ultima = reciente?.hasta > Date.now() && reciente.hasta >= limite
+    ? reciente.preguntas
+    : limite > Date.now() ? examenLocal(null) : null;
+  if (ultima && JSON.stringify(ultima) !== JSON.stringify(preguntas)) return ultima;
+  reciente = null;
+  if (limite) {
+    try { localStorage.removeItem(ESPERA); } catch {}
+  }
+  return guardarLista(preguntas);
+}
+
 // Consultar al abrir la app o volver a la portada. Si se está escribiendo o leyendo
 // una pregunta, esperar al siguiente cambio de pantalla para mover la lista.
 export function seguirExamen(ruta, mostrar) {
   let peticion, pendiente;
   function aplicar(lista) {
     if (document.activeElement?.matches('textarea, input') || document.querySelector('.preg.on')) {
-      pendiente = () => mostrar(lista);
+      pendiente = () => mostrar(reciente?.hasta > Date.now() ? reciente.preguntas : lista);
       window.addEventListener('hashchange', pendiente, { once: true });
     } else mostrar(lista);
   }
