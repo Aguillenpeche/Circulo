@@ -1,16 +1,17 @@
+import { idValido } from '../../examen.js';
 import { copiasPersonales, escribirConjunto } from './personales.js';
 
 export function validarCirculo({ prep, notas }) {
   const mapa = (v) => v && typeof v === 'object' && !Array.isArray(v);
   const textos = (v, clave) =>
     mapa(v) && Object.entries(v).every(([k, t]) => clave.test(k) && typeof t === 'string');
-  const numero = (n) => Number.isInteger(n) && n > 0 && n <= 33;
   const { sacerdote, omitir, comentarios, tema, fs } = prep;
   if (
     typeof sacerdote !== 'boolean' ||
     !Array.isArray(omitir) ||
-    !omitir.every(numero) ||
-    !textos(comentarios, /^([1-9]|[12]\d|3[0-3])$/) ||
+    !omitir.every(idValido) ||
+    !textos(comentarios, /^[1-9]\d*$/) ||
+    !Object.keys(comentarios).every((id) => idValido(Number(id))) ||
     !textos(prep.notas, /^(evangelio|norma|lectura|asuntos)$/) ||
     !['blanco', 'claro', 'noche'].includes(tema) ||
     ![15.5, 17.28, 20, 23].includes(fs) ||

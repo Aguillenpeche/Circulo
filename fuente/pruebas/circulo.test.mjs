@@ -27,6 +27,12 @@ test('El logotipo se pinta antes de que cargue la app y el icono es blanco', () 
   const html = leer('index.html');
   assert.match(html, /<div id="marca-inicial"><svg/);
   assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="icono-180.png"/);
+  const imagen = readFileSync(new URL('../simbolo.png', out)).toString('base64');
+  assert.ok(html.includes('data:image/png;base64,' + imagen));
+  for (const n of [180, 192, 512]) {
+    assert.deepEqual(png(`icono-${n}.png`), [n, n]);
+    assert.deepEqual(readFileSync(new URL(`icono-${n}.png`, out)), readFileSync(new URL(`../icono-circulo-${n}.png`, out)));
+  }
   const man = JSON.parse(leer('manifest.webmanifest'));
   assert.equal(man.background_color, '#ffffff');
   assert.equal(man.display, 'standalone');
@@ -43,8 +49,6 @@ test('El texto del guion está completo', () => {
     'tibi, pater',
     'Misereátur vestri omnípotens Deus',
     'A vínculis peccatórum nostrórum',
-    '¿Realizo mis trabajos con la alegría del que se sabe hijo de Dios?',
-    '¿He omitido la meditación, o he disminuido su tiempo, fuera de caso de enfermedad?',
     'Curso de retiro espiritual.',
     'por estas culpas pido perdón y penitencia',
   ])

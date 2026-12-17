@@ -27,12 +27,12 @@
       } catch (e) {}
     </script>
     <style>
-      html { background: #fff }
-      html[data-tema=claro] { background: #f7f3ea }
-      html[data-tema=noche] { background: #0e1a2b }
-      #marca-inicial { position: fixed; inset: 0; display: grid; place-items: center; background: inherit }
-      #marca-inicial > svg { display: block; width: min(50vmin, 260px); height: auto }
-      html[data-tema=noche] #marca-inicial > svg { filter: invert(1) hue-rotate(180deg) brightness(1.2) }
+      html { --inicio: #fff; background: var(--inicio) }
+      html[data-tema=claro] { --inicio: #f7f3ea }
+      html[data-tema=noche] { --inicio: #0e1a2b }
+      #marca-inicial { position: fixed; inset: 0; display: grid; place-items: center; background: var(--inicio) }
+      #marca-inicial > svg { mix-blend-mode: multiply; display: block; width: min(50vmin, 260px); height: auto }
+      html[data-tema=noche] #marca-inicial > svg { mix-blend-mode: screen; filter: invert(1) hue-rotate(180deg) brightness(1.2) }
     </style>
     <style>
       /* Color estable en la app instalada, sin ocupar espacio en la cabecera. */

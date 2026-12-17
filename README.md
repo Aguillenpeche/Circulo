@@ -6,14 +6,25 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 
 ## Qué incluye
 
-- **Las ocho partes**, una por pantalla: invocación al Espíritu Santo, comentario del Evangelio, lectura del plan de vida, comentario de una Norma o Costumbre, examen, lectura o plática, charla sobre asuntos de la Obra y Preces.
+- **Las ocho partes**, una por pantalla: invocación al Espíritu Santo, comentario del Evangelio, lectura del plan de vida, comentario de una Norma o Costumbre, examen, lectura o charla, charla sobre asuntos de la Obra y Preces.
 - **Postura marcada** en cada parte (de rodillas, de pie).
 - **Evangelio del día** en la [parte II](https://aguillenpeche.github.io/Circulo/react/#parte-2). Se abre completo, con la cita y la fecha. Toca la cita para plegar el texto y escribir en **Mis notas**. Las notas de preparación siguen en un apartado independiente.
-- **Examen** con las 33 preguntas, el Adiutorium, el Confíteor y el acto penitencial.
+- **Examen** con las preguntas de [examen.json](examen.json), el Adiutorium, el Confíteor y el acto penitencial.
 - **Confíteor** según dirija o no un sacerdote, con la forma «tibi, pater / te, pater» para los asistentes.
 - **Preparar el Círculo**: notas para las partes II, IV, VI y VII, preguntas del examen que se omiten y comentarios a cada pregunta. Se guarda solo en el móvil de quien prepara.
 - **Mis notas**: quien asiste puede escribir notas en el comentario del Evangelio, el de la Norma o Costumbre, el examen y la lectura, con la fecha del Círculo. En la pestaña «Mis notas» están todas, ordenadas por fecha, con buscador y botón para copiarlas. Se guardan solo en su móvil.
 - **Tamaño de letra y fondo** (automático, noche o claro).
+
+## Cambiar las preguntas del examen
+
+[Editar examen.json en GitHub](https://github.com/Aguillenpeche/Circulo/edit/main/examen.json). Las dos versiones de la app leen este mismo archivo público. Los cambios se aplican a todos. Los comentarios, las notas y las omisiones se guardan por separado en cada dispositivo.
+
+- Para **editar** una pregunta, cambia únicamente el valor de `texto` y mantén el `id`.
+- Para **añadir** una pregunta, inserta una línea como `{"id": 34, "texto": "¿Qué propósito concreto me he hecho?"}` en la posición que quieras. Usa siempre un número entero positivo que nunca hayas utilizado.
+- Para **borrar** una pregunta, quita la línea completa. Conserva una coma entre preguntas y ninguna después de la última. Para vaciar el examen deja `[]`.
+- Para **reordenar** el examen, mueve las líneas completas sin renumerar los identificadores. La aplicación calcula la numeración visible y conserva cada comentario y omisión por su `id`.
+
+Guarda los cambios en `main`. Cuando termine la publicación en GitHub Pages, vuelve a abrir la app con conexión. Basta con cambiar el JSON. Si el archivo contiene errores o falta la conexión, se mantiene la última lista válida guardada en el dispositivo. La versión instalable incluye también una copia de partida.
 
 ## Actualizaciones
 
@@ -44,7 +55,7 @@ npm ci
 npm test        # compila en ../react y pasa las pruebas
 ```
 
-- `scripts/logotipo.py` genera el logotipo, las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos.
+- `node scripts/logotipo.mjs` usa Inkscape y el símbolo original de `simbolo.png` para preparar las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos.
 - Las notas, la preparación y el tamaño de letra usan las mismas claves que la versión anterior, así que se conservan en el mismo navegador.
 - La cabecera de la portada muestra la marca en horizontal (símbolo y nombre), como el Misal y Oraciones.
 

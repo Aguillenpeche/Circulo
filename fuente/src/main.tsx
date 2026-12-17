@@ -7,8 +7,13 @@ import { copiasCirculo } from './copiasCirculo.js';
 import { version } from '../package.json';
 import { createRoot } from 'react-dom/client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
-import { PLAN, EXAMEN, confiteor } from './datos';
+import { PLAN, confiteor } from './datos';
+import { examenLocal, preguntasActivas, seguirExamen, subtituloExamen } from '../../examen.js';
+import original from '../../examen.json';
+import simbolo from '../../simbolo.png?inline';
 import { Evangelio } from './Evangelio';
+
+type Preguntas = { id: number; texto: string }[];
 
 /* ---------- Datos guardados en el móvil (mismas claves que la versión anterior) ---------- */
 
@@ -74,8 +79,8 @@ const PARTES = [
   { n: 'II', t: 'Comentario del Evangelio', nota: 'evangelio' },
   { n: 'III', t: 'Lectura del plan de vida', s: 'La hace quien dirige', p: 'De pie' },
   { n: 'IV', t: 'Comentario de una Norma o Costumbre', s: 'O de algún aspecto del espíritu de la Obra', nota: 'norma' },
-  { n: 'V', t: 'Examen', s: '33 preguntas · Confíteor · acto penitencial' },
-  { n: 'VI', t: 'Lectura y comentario', s: 'De algún libro espiritual, o plática', nota: 'lectura' },
+  { n: 'V', t: 'Examen' },
+  { n: 'VI', t: 'Lectura y comentario', s: 'De algún libro espiritual o charla', nota: 'lectura' },
   { n: 'VII', t: 'Charla sobre asuntos de la Obra', nota: 'asuntos' },
   { n: 'VIII', t: 'Preces' },
 ] as { n: string; t: string; s?: string; p?: string; nota?: string }[];
@@ -206,10 +211,12 @@ function Absolucion() {
     </>
   );
 }
-function Examen({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => void }) {
+type ConPreguntas = { prep: Prep; cambiar: (p: Partial<Prep>) => void; preguntas: Preguntas };
+
+function Examen({ prep, cambiar, preguntas }: ConPreguntas) {
   const [marcada, setMarcada] = useState(0);
-  const activas = EXAMEN.map((_, i) => i + 1).filter((n) => !prep.omitir.includes(n));
-  const omitidas = EXAMEN.length - activas.length;
+  const activas = preguntasActivas(preguntas, prep.omitir);
+  const omitidas = preguntas.length - activas.length;
   return (
     <>
       <Rub>
@@ -224,20 +231,23 @@ function Examen({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => 
           <a href="#preparar">cambiar</a>
         </p>
       )}
-      <div className="box" style={{ padding: '6px 8px' }}>
-        {activas.map((n) => (
-          <div
-            key={n}
-            className={'preg' + (marcada === n ? ' on' : '')}
-            tabIndex={0}
-            onClick={() => setMarcada(marcada === n ? 0 : n)}
-          >
-            <span className="nm">{n}.</span>
-            <span>{EXAMEN[n - 1]}</span>
-            {prep.comentarios[n] && <span className="com">{prep.comentarios[n]}</span>}
-          </div>
-        ))}
-      </div>
+      {!preguntas.length && <p className="om">El examen no tiene preguntas.</p>}
+      {activas.length > 0 && (
+        <div className="box" style={{ padding: '6px 8px' }}>
+          {activas.map(({ id: n, texto, numero }) => (
+            <div
+              key={n}
+              className={'preg' + (marcada === n ? ' on' : '')}
+              tabIndex={0}
+              onClick={() => setMarcada(marcada === n ? 0 : n)}
+            >
+              <span className="nm">{numero}.</span>
+              <span>{texto}</span>
+              {prep.comentarios[n] && <span className="com">{prep.comentarios[n]}</span>}
+            </div>
+          ))}
+        </div>
+      )}
       <VR>
         Adiutórium nostrum in nómine Dómini <Cruz /> <Santiguarse />
       </VR>
@@ -548,7 +558,7 @@ function MisNotas({
 
 /* ---------- Preparar ---------- */
 
-function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) => void }) {
+function Preparar({ prep, cambiar, preguntas }: ConPreguntas) {
   const [aviso, setAviso] = useState('');
   const t = useRef(0);
   const avisar = () => {
@@ -566,7 +576,7 @@ function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) =
         [
           ['evangelio', 'II. Comentario del Evangelio'],
           ['norma', 'IV. Comentario de una Norma o Costumbre', 'O de algún aspecto del espíritu de la Obra'],
-          ['lectura', 'VI. Lectura y comentario', 'De algún libro espiritual, o plática'],
+          ['lectura', 'VI. Lectura y comentario', 'De algún libro espiritual o charla'],
           ['asuntos', 'VII. Charla sobre asuntos de la Obra'],
         ] as [string, string, string?][]
       ).map(([k, titulo, sub]) => (
@@ -590,10 +600,10 @@ function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) =
         V. Preguntas del examen
         <small>Desmarca las que vayas a omitir y añade, si quieres, un comentario para resaltar o explicar mejor alguna.</small>
       </label>
-      <div className="list">
-        {EXAMEN.map((q, i) => {
-          const n = i + 1,
-            off = prep.omitir.includes(n);
+      {!preguntas.length && <p className="om">El examen no tiene preguntas.</p>}
+      <div className="list" hidden={!preguntas.length}>
+        {preguntas.map(({ id: n, texto }, i) => {
+          const off = prep.omitir.includes(n);
           return (
             <label className={'chk' + (off ? ' off' : '')} key={n}>
               <input
@@ -604,7 +614,7 @@ function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) =
                 }
               />
               <span>
-                <b>{n}.</b> {q}
+                <b>{i + 1}.</b> {texto}
               </span>
               {!off && (
                 <input
@@ -643,7 +653,7 @@ function Preparar({ prep, cambiar }: { prep: Prep; cambiar: (p: Partial<Prep>) =
 
 /* ---------- Portada ---------- */
 
-function Inicio({ prep }: { prep: Prep }) {
+function Inicio({ prep, preguntas }: { prep: Prep; preguntas: Preguntas }) {
   return (
     <>
       <section className="hero">
@@ -666,7 +676,7 @@ function Inicio({ prep }: { prep: Prep }) {
             <span className="n">{p.n}</span>
             <span className="t">
               {p.t}
-              {p.s && <small>{p.s}</small>}
+              {p.n === 'V' ? <small>{subtituloExamen(preguntas)}</small> : p.s && <small>{p.s}</small>}
               {p.p && (
                 <small className="pos" style={{ marginTop: 4 }}>
                   {p.p === 'De pie' ? <Pie /> : <Rodillas />} {p.p}
@@ -691,10 +701,7 @@ function Inicio({ prep }: { prep: Prep }) {
 // En horizontal, como el Misal y Oraciones: símbolo de la pantalla de arranque y nombre.
 const Marca = () => (
   <a className="marca" href="#inicio" aria-label="Círculo de estudios, portada">
-    <svg viewBox="0 0 40 40" width="36" height="36" aria-hidden="true" fill="none" strokeLinecap="round">
-      <circle cx="20" cy="20" r="16.5" stroke="currentColor" strokeWidth="2.4" />
-      <path d="M20 11.5v19M14 17.5h12" stroke="var(--gold)" strokeWidth="2.6" />
-    </svg>
+    <img src={simbolo} width="36" height="36" alt="" draggable={false} />
     <span>
       Círculo <strong>de estudios</strong>
     </span>
@@ -742,6 +749,10 @@ const COLOR: Record<Tema, string> = { blanco: '#ffffff', claro: '#f7f3ea', noche
 function App() {
   const { h, dir } = useHash();
   const [prep, setPrep] = useState(inicialPrep);
+  const [preguntas, setPreguntas] = useState<Preguntas>(() => examenLocal(original));
+  useEffect(() => seguirExamen('../examen.json', (lista: Preguntas | null) => {
+    if (lista) setPreguntas(lista);
+  }), []);
   const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
   const [copias] = useState(() => copiasCirculo(KEY, KEYN, inicialPrep,
     (d: { prep: Prep; notas: Notas }) => { setNotas(d.notas); setPrep(d.prep); }));
@@ -899,7 +910,7 @@ function App() {
         <Orn />
         {n === 1 && <Invocacion />}
         {n === 3 && <PlanDeVida />}
-        {n === 5 && <Examen prep={prep} cambiar={cambiar} />}
+        {n === 5 && <Examen preguntas={preguntas} prep={prep} cambiar={cambiar} />}
         {n === 8 && <Preces />}
         {n === 2 && <Evangelio key={fecha} fecha={fecha} rotulo={fechaLarga(fecha)} />}
         {n === 4 && (
@@ -910,7 +921,7 @@ function App() {
           />
         )}
         {n === 6 && (
-          <NotaDirector clave="lectura" titulo="Lectura y comentario de algún libro espiritual, o plática" prep={prep} />
+          <NotaDirector clave="lectura" titulo="Lectura y comentario de algún libro espiritual o charla" prep={prep} />
         )}
         {n === 7 && <NotaDirector clave="asuntos" titulo="Charla sobre asuntos de la Obra" prep={prep} />}
         {CON_NOTAS.includes(n) && (
@@ -919,7 +930,7 @@ function App() {
         {n === 2 && <NotaDirector clave="evangelio" titulo="Comentario del Evangelio" prep={prep} />}
       </section>
     );
-  } else if (h === 'preparar') contenido = <Preparar prep={prep} cambiar={cambiar} />;
+  } else if (h === 'preparar') contenido = <Preparar preguntas={preguntas} prep={prep} cambiar={cambiar} />;
   else if (h === 'notas')
     contenido = (
       <MisNotas
@@ -944,7 +955,7 @@ function App() {
   else if (h === 'copias') contenido = (
     <Copias servicio={copias} contenido="La copia del día se actualiza al guardar tus notas, la preparación del Círculo y los ajustes. El archivo descargado contiene tus notas personales." />
   );
-  else contenido = <Inicio prep={prep} />;
+  else contenido = <Inicio preguntas={preguntas} prep={prep} />;
 
   return (
     <div
@@ -1035,7 +1046,7 @@ function App() {
       <nav className="tabs" aria-label="Secciones">
         {(
           [
-            ['inicio', '#inicio', 'Círculo', 'M12 3v18M7.5 8h9M5 21h14'],
+            ['inicio', '#inicio', 'Círculo', 'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 2v20M4 6h16'],
             ['examen', '#parte-5', 'Examen', 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'],
             ['notas', '#notas', 'Mis notas', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'],
             ['preparar', '#preparar', 'Preparar', 'M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5'],
