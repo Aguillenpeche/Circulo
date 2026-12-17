@@ -130,6 +130,8 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .tabs svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linecap:round;stroke-linejoin:round}
 .tabs a.on{color:var(--gold);font-weight:800}
 .tabs a.on svg{stroke-width:2.2}
+.tabs a[href="#inicio"] svg{stroke-width:2.1}
+.tabs a[href="#inicio"].on svg{stroke-width:2.5}
 .tabs a.on::before{content:'';position:absolute;top:-6px;height:3px;width:min(46px,78%);border-radius:0 0 4px 4px;background:currentColor}
 
 /* Preparar */

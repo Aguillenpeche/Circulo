@@ -1,9 +1,9 @@
 // Desde fuente/, ejecutar «node scripts/logotipo.mjs» al cambiar el símbolo.
-// El PNG original y la tipografía trazada se usan también en el primer dibujo de la app.
+// El símbolo vectorial y la tipografía trazada se usan también en el primer dibujo de la app.
 import { readFileSync, copyFileSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 const marca = readFileSync('scripts/logotipo.svg', 'utf8')
-  .replace('../../simbolo.png', 'data:image/png;base64,' + readFileSync('../simbolo.png').toString('base64'));
+  .replace('../../simbolo.svg', 'data:image/svg+xml;base64,' + readFileSync('../simbolo.svg').toString('base64'));
 const [, ancho, alto] = marca.match(/viewBox="0 0 (\d+) (\d+)"/);
 function exportar(nombre, w, h, escala) {
   const a = Math.min(w, h) * escala;

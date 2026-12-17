@@ -63,7 +63,7 @@ npm ci
 npm test        # compila en ../react y pasa las pruebas
 ```
 
-- `node scripts/logotipo.mjs` usa Inkscape y el símbolo original de `simbolo.png` para preparar las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos.
+- `node scripts/logotipo.mjs` usa Inkscape y el trazo de `simbolo.svg` para preparar las pantallas de arranque blancas de cada iPhone y iPad y los iconos blancos. El PNG original se conserva en `simbolo.png`.
 - Las notas, la preparación y el tamaño de letra usan las mismas claves que la versión anterior, así que se conservan en el mismo navegador.
 - La cabecera de la portada muestra la marca en horizontal (símbolo y nombre), como el Misal y Oraciones.
 

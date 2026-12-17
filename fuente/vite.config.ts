@@ -15,7 +15,7 @@ const enlaces = pantallas
   .join('\n    ');
 // El mismo logotipo se pinta en la página mientras carga la app.
 const logotipo = readFileSync('scripts/logotipo.svg', 'utf8').trim()
-  .replace('../../simbolo.png', 'data:image/png;base64,' + readFileSync('../simbolo.png').toString('base64'));
+  .replace('../../simbolo.svg', 'data:image/svg+xml;base64,' + readFileSync('../simbolo.svg').toString('base64'));
 
 export default defineConfig({
   base: './',

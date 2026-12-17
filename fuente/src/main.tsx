@@ -10,7 +10,7 @@ import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode,
 import { PLAN, confiteor } from './datos';
 import { examenLocal, preguntasActivas, seguirExamen, subtituloExamen } from '../../examen.js';
 import original from '../../examen.json';
-import simbolo from '../../simbolo.png?inline';
+import simbolo from '../../simbolo.svg?inline';
 import { Evangelio } from './Evangelio';
 import { Preguntas as GestorPreguntas } from './Preguntas';
 
