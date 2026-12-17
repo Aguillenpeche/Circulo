@@ -1,85 +1,29 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
-import { confirmarPublicacion } from '../../examen.js';
-import { crearAcceso, modificarPreguntas, publicarExamen } from './examenGitHub.js';
+import { guardarPreguntas, modificarPreguntas } from './editarExamen.js';
 import './preguntas.css';
 
 type Lista = { id: number; texto: string }[];
 type Props = { ruta: string; preguntas: Lista; actualizar: (lista: Lista) => void };
 
-function Acceso({ conectado, salir }: { conectado: boolean; salir: () => void }) {
-  if (conectado) return (
-    <div className="sesion-github">
-      <span>GitHub conectado</span><button type="button" onClick={salir}>Desconectar</button>
-    </div>
-  );
-  return (
-    <div className="acceso-github">
-      <label htmlFor="acceso-examen">Token de GitHub</label>
-      <input id="acceso-examen" type="password" autoComplete="off" autoCapitalize="none"
-        spellCheck={false} required placeholder="Pega tu token de acceso" />
-      <details>
-        <summary>Cómo obtener el token</summary>
-        <ol>
-          <li><a href={crearAcceso} target="_blank" rel="noopener noreferrer">Crear un token en GitHub</a> con la cuenta propietaria.</li>
-          <li>En <b>Only select repositories</b> selecciona solo <b>Circulo</b>.</li>
-          <li>Comprueba el permiso <b>Contents → Read and write</b>. Pulsa <b>Generate token</b> y pégalo aquí.</li>
-        </ol>
-        <p>La app solo lo envía a GitHub y lo olvida al salir de esta sección.</p>
-      </details>
-    </div>
-  );
-}
-
 export function Preguntas({ ruta, preguntas, actualizar }: Props) {
   const [buscar, setBuscar] = useState('');
   const [aviso, setAviso] = useState('');
-  const [conectado, setConectado] = useState(false);
-  const credencial = useRef('');
-  const enPagina = useRef(true);
-  function desconectar() {
-    credencial.current = '';
-    setConectado(false);
-  }
-  useEffect(() => {
-    enPagina.current = true;
-    const limpiar = () => {
-      desconectar();
-      const campo = document.getElementById('acceso-examen') as HTMLInputElement | null;
-      if (campo) campo.value = '';
-    };
-    window.addEventListener('pagehide', limpiar);
-    return () => {
-      enPagina.current = false;
-      credencial.current = '';
-      window.removeEventListener('pagehide', limpiar);
-    };
-  }, []);
-
   const estilo = 'parte gestionar-examen';
   if (ruta !== 'preguntas') {
     const id = ruta === 'preguntas/nueva' ? null : Number(ruta.split('/')[1]);
     return (
       <section className={estilo}>
-        <Ficha key={ruta} id={id} preguntas={preguntas} conectado={conectado} salir={desconectar}
-          enviar={async (base, propuesta, token) => {
-            const permiso = credencial.current || token;
-            let resultado;
-            try {
-              resultado = await publicarExamen(permiso, base, propuesta);
-            } catch (e) {
-              if (enPagina.current && conectado) desconectar();
-              throw e;
-            }
+        <Ficha key={ruta} id={id} preguntas={preguntas}
+          enviar={async (base, propuesta) => {
+            const resultado = await guardarPreguntas(base, propuesta);
             const lista = resultado.conflicto ?? resultado.preguntas!;
-            confirmarPublicacion(lista);
+            if (!resultado.conflicto) window.dispatchEvent(new Event('circulo-guardado'));
             actualizar(lista);
-            if (!enPagina.current || location.hash !== '#' + ruta) return;
+            if (location.hash !== '#' + ruta) return;
             if (resultado.conflicto) return resultado.conflicto;
-            credencial.current = permiso;
-            setConectado(true);
             setBuscar('');
-            setAviso(propuesta.length < base.length ? 'Pregunta borrada en GitHub.' :
-              propuesta.length > base.length ? 'Pregunta añadida en GitHub.' : 'Pregunta actualizada en GitHub.');
+            setAviso(propuesta.length < base.length ? 'Pregunta borrada.' :
+              propuesta.length > base.length ? 'Pregunta añadida.' : 'Pregunta guardada.');
             location.replace('#preguntas');
           }}
         />
@@ -94,13 +38,12 @@ export function Preguntas({ ruta, preguntas, actualizar }: Props) {
   return (
     <section className={estilo}>
       <h1>Preguntas del examen</h1>
-      <p className="alcance">Los cambios que guardes en GitHub se publicarán para todos.</p>
+      <p className="alcance">Los cambios se guardan solo en este dispositivo.</p>
       {aviso && <p className="resultado" role="status">{aviso}</p>}
       <a className="btn gold ancho" href="#preguntas/nueva" onClick={() => setAviso('')}>
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></svg>
         Añadir pregunta
       </a>
-      {conectado && <Acceso conectado salir={desconectar} />}
       <input className="buscar" type="search" aria-label="Buscar pregunta" placeholder="Buscar por número o texto"
         value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       <p className="total" aria-live="polite">
@@ -123,9 +66,9 @@ export function Preguntas({ ruta, preguntas, actualizar }: Props) {
   );
 }
 
-type Enviar = (base: Lista, propuesta: Lista, token: string) => Promise<Lista | undefined>;
-function Ficha({ id, preguntas, conectado, salir, enviar }: {
-  id: number | null; preguntas: Lista; conectado: boolean; salir: () => void; enviar: Enviar;
+type Enviar = (base: Lista, propuesta: Lista) => Promise<Lista | undefined>;
+function Ficha({ id, preguntas, enviar }: {
+  id: number | null; preguntas: Lista; enviar: Enviar;
 }) {
   const nueva = id === null;
   const [base, setBase] = useState(preguntas);
@@ -136,23 +79,43 @@ function Ficha({ id, preguntas, conectado, salir, enviar }: {
   const [posicion, setPosicion] = useState(String(nueva ? tope : indice + 1));
   const [borrar, setBorrar] = useState(false);
   const [error, setError] = useState('');
+  const [aviso, setAviso] = useState('');
+  const mensaje = useRef<HTMLParagraphElement>(null);
   const [revisar, setRevisar] = useState(false);
   const [guardando, setGuardando] = useState(false);
   const ocupado = useRef(false);
   const nuevoId = useRef(Date.now());
-  const sinCambios = !nueva && texto.trim() === inicial && Number(posicion) === indice + 1;
   const ausente = !nueva && indice < 0;
+
+  useEffect(() => {
+    if (error || aviso) mensaje.current?.scrollIntoView({ block: 'nearest' });
+  }, [error, aviso]);
+
+  function limpiarAvisos() {
+    setError('');
+    setAviso('');
+  }
 
   async function guardar(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (ocupado.current || ausente) return;
-    const token = e.currentTarget.querySelector<HTMLInputElement>('#acceso-examen')?.value.trim() || '';
+    // Leer los campos antes de bloquearlos. Al pegar en móvil puede que React
+    // todavía no haya recibido el último cambio que se ve en pantalla.
+    const form = e.currentTarget;
+    const enunciado = form.querySelector<HTMLTextAreaElement>('#enunciado')?.value ?? texto;
+    const orden = form.querySelector<HTMLInputElement>('#posicion')?.value ?? posicion;
+    setTexto(enunciado);
+    setPosicion(orden);
     ocupado.current = true;
     setGuardando(true);
-    setError('');
+    limpiarAvisos();
     try {
-      const propuesta = modificarPreguntas(base, { id, texto, posicion: Number(posicion), borrar }, nuevoId.current);
-      const actual = await enviar(base, propuesta, token);
+      if (!borrar && !nueva && enunciado.trim() === inicial && Number(orden) === indice + 1) {
+        setAviso('La pregunta sigue igual. Cambia el texto o la posición para guardar.');
+        return;
+      }
+      const propuesta = modificarPreguntas(base, { id, texto: enunciado, posicion: Number(orden), borrar }, nuevoId.current);
+      const actual = await enviar(base, propuesta);
       if (actual) {
         setBase(actual);
         setPosicion(String(nueva ? actual.length + 1 : actual.findIndex((p) => p.id === id) + 1));
@@ -169,17 +132,17 @@ function Ficha({ id, preguntas, conectado, salir, enviar }: {
   }
 
   return (
-    <form onSubmit={guardar} autoComplete="off">
+    <form onSubmit={guardar} onInput={limpiarAvisos} noValidate autoComplete="off">
       <h1>{borrar ? '¿Borrar la pregunta?' : nueva ? 'Añadir pregunta' : 'Editar pregunta'}</h1>
-      <p className="alcance">{borrar ? 'Se quitará del examen de todos los usuarios.' : 'El cambio se publicará para todos en examen.json.'}</p>
+      <p className="alcance">{borrar ? 'Se quitará de tu examen en este dispositivo.' : 'El cambio se guardará solo en este dispositivo.'}</p>
       {ausente ? (
-        <div role="alert" className="nota">Esta pregunta ya no está en GitHub.
+        <div role="alert" className="nota">Esta pregunta ya no está en tu examen.
           {texto && <p>{texto}</p>}<a href="#preguntas">Volver a la lista</a>
         </div>
       ) : (
         <fieldset disabled={guardando}>
           {revisar && <div role="alert" className="nota">
-            <strong>El examen ha cambiado en GitHub.</strong>Se ha conservado tu texto. Revisa la versión actual y la posición antes de confirmar.
+            <strong>El examen ha cambiado en otra ventana.</strong>Se ha conservado tu texto. Revisa la versión actual y la posición antes de confirmar.
             {!nueva && <p>{inicial}</p>}
           </div>}
           {borrar ? <blockquote>{inicial}</blockquote> : (
@@ -194,18 +157,18 @@ function Ficha({ id, preguntas, conectado, salir, enviar }: {
               </div>
             </>
           )}
-          <Acceso conectado={conectado} salir={salir} />
-          {error && <p className="error-examen" role="alert">{error}</p>}
+          {error && <p ref={mensaje} className="error-examen" role="alert">{error}</p>}
+          {aviso && <p ref={mensaje} className="aviso-examen" role="status">{aviso}</p>}
           <button type="submit" className={'btn ancho ' + (borrar ? 'peligro' : 'gold')}
-            disabled={guardando || (!borrar && (sinCambios || !texto.trim()))}>
-            {guardando ? 'Guardando…' : borrar ? 'Sí, borrar en GitHub' : 'Guardar en GitHub'}
+            disabled={guardando}>
+            {guardando ? 'Guardando…' : borrar ? 'Sí, borrar' : 'Guardar pregunta'}
           </button>
           {!guardando && <div className="acciones-examen">
-            {borrar ? <button type="button" onClick={() => { setBorrar(false); setError(''); }}>Cancelar</button> :
+            {borrar ? <button type="button" onClick={() => { setBorrar(false); limpiarAvisos(); }}>Cancelar</button> :
               <>
                 <a href="#preguntas">Cancelar</a>
                 {!nueva && <button className="borrar-examen" type="button" onClick={() => {
-                  setError(''); setBorrar(true); setRevisar(false);
+                  limpiarAvisos(); setBorrar(true); setRevisar(false);
                 }}>Borrar pregunta</button>}
               </>
             }

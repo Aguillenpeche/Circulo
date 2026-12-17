@@ -1,6 +1,8 @@
 // Los identificadores se conservan aunque cambien el orden y el número de preguntas.
 // La copia de lectura contiene exclusivamente el texto público del examen.
 const CLAVE = 'circulo-examen-publicado-1';
+// Una versión antigua abierta en otra pestaña solo puede actualizar su caché de lectura.
+export const CLAVE_EXAMEN = 'circulo-examen-personal-1';
 
 export function idValido(n) {
   return Number.isSafeInteger(n) && n > 0;
@@ -19,9 +21,15 @@ export function validarExamen(datos) {
   });
 }
 
+// Para editar y para las copias se distingue una lista vacía de una lectura fallida.
+export function leerPersonal() {
+  const texto = localStorage.getItem(CLAVE_EXAMEN);
+  return texto === null ? null : validarExamen(JSON.parse(texto));
+}
+
 export function examenLocal(respaldo) {
   try {
-    return validarExamen(JSON.parse(localStorage.getItem(CLAVE)));
+    return leerPersonal() ?? validarExamen(JSON.parse(localStorage.getItem(CLAVE)));
   } catch {
     return respaldo;
   }
@@ -38,42 +46,43 @@ export function preguntasActivas(preguntas, omitir) {
   return preguntas.map((p, i) => ({ ...p, numero: i + 1 })).filter((p) => !omitidas.has(p.id));
 }
 
-// GitHub Pages puede seguir sirviendo la edición anterior durante el despliegue.
-// Mantener la lista confirmada por GitHub en el dispositivo que la ha publicado.
-const ESPERA = CLAVE + '-publicacion';
-let reciente;
-
-function guardarLista(preguntas) {
-  try {
-    localStorage.setItem(CLAVE, JSON.stringify(preguntas));
-  } catch {
-    // Con el almacenamiento lleno aún se puede usar la lista en esta sesión.
-  }
-  return preguntas;
-}
-
-export function confirmarPublicacion(preguntas) {
-  const hasta = Date.now() + 10 * 60 * 1000;
-  reciente = { preguntas, hasta };
-  guardarLista(preguntas);
-  try { localStorage.setItem(ESPERA, String(hasta)); } catch {}
-}
-
+// La app instalable incorpora las preguntas iniciales en el paquete. Solo la
+// portada clásica necesita leer el JSON estático mientras no haya una edición propia.
 export async function descargarExamen(ruta, signal) {
+  let personal;
+  try { personal = leerPersonal(); } catch {}
+  if (personal) return personal;
   const respuesta = await fetch(ruta, { signal, cache: 'no-cache', credentials: 'omit' });
   if (!respuesta.ok) throw new Error('Examen no disponible.');
   const preguntas = validarExamen(await respuesta.json());
-  let limite = 0;
-  try { limite = Number(localStorage.getItem(ESPERA)); } catch {}
-  const ultima = reciente?.hasta > Date.now() && reciente.hasta >= limite
-    ? reciente.preguntas
-    : limite > Date.now() ? examenLocal(null) : null;
-  if (ultima && JSON.stringify(ultima) !== JSON.stringify(preguntas)) return ultima;
-  reciente = null;
-  if (limite) {
-    try { localStorage.removeItem(ESPERA); } catch {}
+  try {
+    // Una edición local puede haberse guardado mientras se recibía el archivo.
+    personal = leerPersonal();
+    if (personal) return personal;
+    localStorage.setItem(CLAVE, JSON.stringify(preguntas));
+  } catch {}
+  return preguntas;
+}
+
+export function observarExamen(mostrar) {
+  function actualizar() {
+    try {
+      const lista = leerPersonal();
+      if (lista) mostrar(lista);
+    } catch {}
   }
-  return guardarLista(preguntas);
+  function cambio(evento) {
+    if (evento.key === CLAVE_EXAMEN) actualizar();
+  }
+  function volver(evento) {
+    if (evento.persisted) actualizar();
+  }
+  window.addEventListener('storage', cambio);
+  window.addEventListener('pageshow', volver);
+  return () => {
+    window.removeEventListener('storage', cambio);
+    window.removeEventListener('pageshow', volver);
+  };
 }
 
 // Consultar al abrir la app o volver a la portada. Si se está escribiendo o leyendo
@@ -82,7 +91,8 @@ export function seguirExamen(ruta, mostrar) {
   let peticion, pendiente;
   function aplicar(lista) {
     if (document.activeElement?.matches('textarea, input') || document.querySelector('.preg.on')) {
-      pendiente = () => mostrar(reciente?.hasta > Date.now() ? reciente.preguntas : lista);
+      if (pendiente) window.removeEventListener('hashchange', pendiente);
+      pendiente = () => mostrar(examenLocal(lista));
       window.addEventListener('hashchange', pendiente, { once: true });
     } else mostrar(lista);
   }
@@ -100,9 +110,11 @@ export function seguirExamen(ruta, mostrar) {
   function volver() {
     if (!document.hidden && (!location.hash || location.hash === '#inicio')) consultar();
   }
+  const dejar = observarExamen(aplicar);
   consultar();
   document.addEventListener('visibilitychange', volver);
   return () => {
+    dejar();
     peticion?.abort();
     peticion = null;
     document.removeEventListener('visibilitychange', volver);

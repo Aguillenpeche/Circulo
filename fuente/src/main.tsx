@@ -8,7 +8,7 @@ import { version } from '../package.json';
 import { createRoot } from 'react-dom/client';
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactNode, type TextareaHTMLAttributes } from 'react';
 import { PLAN, confiteor } from './datos';
-import { examenLocal, preguntasActivas, seguirExamen, subtituloExamen } from '../../examen.js';
+import { examenLocal, observarExamen, preguntasActivas, subtituloExamen } from '../../examen.js';
 import original from '../../examen.json';
 import simbolo from '../../simbolo.svg?inline';
 import { Evangelio } from './Evangelio';
@@ -573,7 +573,7 @@ function Preparar({ prep, cambiar, preguntas }: ConPreguntas) {
       <p className="om">Tus notas y omisiones se guardan en este dispositivo.</p>
       <a className="enlace-preguntas" href="#preguntas">
         <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M15 5l4 4M4 20l5-1L21 7a2.8 2.8 0 0 0-4-4L5 15z" /></svg>
-        <span>Gestionar preguntas<small>Añadir, editar o borrar en GitHub</small></span>
+        <span>Gestionar preguntas<small>Añadir, editar y borrar en este dispositivo</small></span>
         <span aria-hidden="true">›</span>
       </a>
       <label className="f">Quién dirige</label>
@@ -758,12 +758,14 @@ function App() {
   const { h, dir } = useHash();
   const [prep, setPrep] = useState(inicialPrep);
   const [preguntas, setPreguntas] = useState<Preguntas>(() => examenLocal(original));
-  useEffect(() => seguirExamen('../examen.json', (lista: Preguntas | null) => {
-    if (lista) setPreguntas(lista);
-  }), []);
+  useEffect(() => observarExamen(setPreguntas), []);
   const [notas, setNotas] = useState<Notas>(() => leer<Notas>(KEYN, {}));
   const [copias] = useState(() => copiasCirculo(KEY, KEYN, inicialPrep,
-    (d: { prep: Prep; notas: Notas }) => { setNotas(d.notas); setPrep(d.prep); }));
+    (d: { prep: Prep; notas: Notas; preguntas?: Preguntas }) => {
+      setNotas(d.notas);
+      setPrep(d.prep);
+      if (d.preguntas) setPreguntas(d.preguntas);
+    }, original));
   useEffect(() => {
     const limpiar = copias.iniciar();
     let espera = 0;
@@ -964,7 +966,7 @@ function App() {
       />
     );
   else if (h === 'copias') contenido = (
-    <Copias servicio={copias} contenido="La copia del día se actualiza al guardar tus notas, la preparación del Círculo y los ajustes. El archivo descargado contiene tus notas personales." />
+    <Copias servicio={copias} contenido="La copia del día incluye tus preguntas del examen, tus notas, la preparación del Círculo y los ajustes. Guarda el archivo descargado en un lugar privado." />
   );
   else contenido = <Inicio preguntas={preguntas} prep={prep} />;
 

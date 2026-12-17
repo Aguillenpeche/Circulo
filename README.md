@@ -17,22 +17,11 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 
 ## Cambiar las preguntas del examen
 
-En **Preparar → [Gestionar preguntas](https://aguillenpeche.github.io/Circulo/react/#preguntas)** puedes buscar las preguntas por texto o número. Pulsa **Añadir pregunta** o toca una de la lista para modificarla. Puedes cambiar la posición sin perder los comentarios ni las omisiones. **Borrar pregunta** pide una segunda confirmación.
+En **Preparar → [Gestionar preguntas](https://aguillenpeche.github.io/Circulo/react/#preguntas)**, busca por número o texto, elige una pregunta o pulsa **Añadir pregunta**. Edita el texto y su posición y pulsa **Guardar pregunta**. Para eliminarla, pulsa **Borrar pregunta** y confirma.
 
-**Guardar en GitHub** actualiza `examen.json` en la rama `main` para todos. Para publicar se necesita un [token específico de GitHub](https://github.com/settings/personal-access-tokens/new?name=Circulo+de+estudios&target_name=Aguillenpeche&expires_in=30&contents=write). Elige **Only select repositories**, únicamente **Circulo**, y el permiso **Contents → Read and write**. Ese permiso abarca el contenido del repositorio. Usa el token solo en el campo de acceso, nunca en el texto de una pregunta.
+Los cambios se guardan en la instalación que utilizas, incluso sin conexión. Puedes personalizar el examen sin identificarte. Al cambiar el orden, cada pregunta conserva sus comentarios y omisiones. Los demás dispositivos mantienen su propio examen.
 
-El editor envía las peticiones directamente a la API de GitHub. Mantiene el token en memoria mientras estás en el editor. Al pulsar **Desconectar** o salir de la sección se descarta. La autorización se puede revocar en GitHub. Si otra persona ha modificado el archivo, la aplicación conserva lo que estabas escribiendo para que puedas revisar la nueva versión antes de guardar. La lista se actualiza en este dispositivo cuando GitHub confirma el cambio. Los demás lo verán al volver a abrir la app con conexión una vez que termine la publicación.
-
-### Edición directa del archivo
-
-[Editar examen.json en GitHub](https://github.com/Aguillenpeche/Circulo/edit/main/examen.json). Las dos versiones de la app leen este mismo archivo público. Los cambios se aplican a todos. Los comentarios, las notas y las omisiones se guardan por separado en cada dispositivo.
-
-- Para **editar** una pregunta, cambia únicamente el valor de `texto` y mantén el `id`.
-- Para **añadir** una pregunta, inserta una línea como `{"id": 34, "texto": "¿Qué propósito concreto me he hecho?"}` en la posición que quieras. Usa siempre un número entero positivo que nunca hayas utilizado.
-- Para **borrar** una pregunta, quita la línea completa. Conserva una coma entre preguntas y ninguna después de la última. Para vaciar el examen deja `[]`.
-- Para **reordenar** el examen, mueve las líneas completas sin renumerar los identificadores. La aplicación calcula la numeración visible y conserva cada comentario y omisión por su `id`.
-
-Guarda los cambios en `main`. Cuando termine la publicación en GitHub Pages, vuelve a abrir la app con conexión. Basta con cambiar el JSON. Si el archivo contiene errores o falta la conexión, se mantiene la última lista válida guardada en el dispositivo. La versión instalable incluye también una copia de partida.
+La aplicación incluye [examen.json](examen.json) como lista de partida. Las preguntas personalizadas se guardan por separado y tienen prioridad sobre la lista inicial, incluso si se han borrado todas. Cada pregunta tiene un identificador entero positivo estable y un texto. La numeración visible se calcula a partir de la posición.
 
 ## Actualizaciones
 
@@ -69,6 +58,6 @@ npm test        # compila en ../react y pasa las pruebas
 
 ## Copias de seguridad
 
-Abre **Aa → Copias de seguridad**. El historial incluye las notas por fecha, los comentarios y las notas de preparación, las preguntas omitidas, la elección de quién dirige y los ajustes de lectura. El texto del Evangelio se descarga por separado.
+Abre **Aa → Copias de seguridad**. El historial incluye las notas por fecha, los comentarios y las notas de preparación, las preguntas del examen con su orden y sus omisiones, la elección de quién dirige y los ajustes de lectura. El texto del Evangelio se descarga por separado.
 
-La copia del día se actualiza con los cambios mientras usas la app. En el dispositivo se conservan 12 días de uso, 12 copias manuales, el cambio anterior y 3 copias previas a restaurar. Antes de cambiar de móvil o borrar la aplicación, pulsa **Descargar copia**. El archivo incluye las notas en texto legible. Guárdalo en privado y usa **Abrir archivo** para recuperarlo. Se pide confirmación antes de sustituir los datos.
+La copia del día se actualiza con los cambios mientras usas la app. En el dispositivo se conservan 12 días de uso, 12 copias manuales, el cambio anterior y 3 copias previas a restaurar. Antes de cambiar de móvil o borrar la aplicación, pulsa **Descargar copia**. El archivo incluye las preguntas y las notas en texto legible. Guárdalo en privado y usa **Abrir archivo** para recuperarlo. Se pide confirmación antes de sustituir los datos. Si restauras una copia anterior a la versión 1.3.2, se conservan las preguntas que tienes en ese momento.

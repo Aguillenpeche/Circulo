@@ -1,18 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { modificarPreguntas, publicarExamen } from '../src/examenGitHub.js';
-import { confirmarPublicacion, descargarExamen } from '../../examen.js';
+import { modificarPreguntas } from '../src/editarExamen.js';
 
 const base = [{ id: 2, texto: '¿Uno?' }, { id: 7, texto: '¿Dos?' }];
 const alta = { id: null, posicion: 2, texto: ' ¿Cómo va la oración? 🕊 ' };
 const lista = modificarPreguntas(base, alta, 1000);
-const acceso = 'github_pat_' + 'SIMULACION';
-const ruta = 'https://api.github.com/repos/Aguillenpeche/Circulo/contents/examen.json';
-const sha = 'a'.repeat(40);
-function respuesta(datos) {
-  return Response.json({ content: Buffer.from(JSON.stringify(datos)).toString('base64'), encoding: 'base64', sha });
-}
-
 test('Alta, edición, orden y baja conservan los ids sin modificar el original', () => {
   assert.deepEqual(lista.map((p) => p.id), [2, 1000, 7]);
   const cambio = modificarPreguntas(lista, { id: 7, posicion: 1, texto: '¿Editada?' });
@@ -23,61 +15,87 @@ test('Alta, edición, orden y baja conservan los ids sin modificar el original',
   assert.throws(() => modificarPreguntas(base, { id: 5, borrar: true }));
 });
 
-test('Solo se escribe examen.json con su SHA, sin datos personales ni credencial en el archivo', async (t) => {
-  const mock = t.mock.method(globalThis, 'fetch', async (url, opts) => {
-    assert.equal(opts.headers.Authorization, 'Bearer ' + acceso);
-    assert.equal(opts.credentials, 'omit');
-    assert.equal(opts.redirect, 'error');
-    if (opts.method === 'GET') {
-      assert.equal(url, ruta + '?ref=main');
-      return respuesta(base);
-    }
-    assert.equal(opts.method, 'PUT');
-    assert.equal(url, ruta);
-    const dato = JSON.parse(opts.body);
-    assert.equal(dato.branch, 'main');
-    assert.equal(dato.sha, sha);
-    assert.deepEqual(JSON.parse(Buffer.from(dato.content, 'base64').toString('utf8')), lista);
-    return Response.json({ content: { path: 'examen.json', sha: 'b'.repeat(40) } });
+test('Una posición inválida o una clave pegada por error dejan el examen intacto', () => {
+  const copia = structuredClone(base);
+  for (const posicion of [0, NaN, 1.5, 4])
+    assert.throws(() => modificarPreguntas(base, { ...alta, posicion }), /posición/);
+  assert.throws(() => modificarPreguntas(base, { ...alta, texto: 'github_' + 'pat_' + 'EJEMPLO' }), /clave/);
+  assert.deepEqual(base, copia);
+});
+
+import { guardarPreguntas } from '../src/editarExamen.js';
+import { CLAVE_EXAMEN, descargarExamen, examenLocal } from '../../examen.js';
+import { copiasCirculo, validarCirculo } from '../src/copiasCirculo.js';
+
+function dispositivo(t) {
+  const estado = new Map();
+  const previo = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, value: {
+    getItem: (k) => estado.get(k) ?? null,
+    setItem: (k, v) => estado.set(k, v),
+    removeItem: (k) => estado.delete(k),
+  } });
+  t.after(() => {
+    if (previo) Object.defineProperty(globalThis, 'localStorage', previo);
+    else delete globalThis.localStorage;
   });
-  const cambios = lista.map(p => ({ ...p, comentario: 'privado' }));
-  assert.deepEqual((await publicarExamen(acceso, base, cambios)).preguntas, lista);
-  assert.equal(mock.mock.callCount(), 2);
+  return estado;
+}
+
+test('El examen personal se guarda sin red, sobrevive a los cambios del original y admite una lista vacía', async (t) => {
+  const estado = dispositivo(t);
+  const red = t.mock.method(globalThis, 'fetch', () => { throw Error('Sin conexión'); });
+  estado.set('circulo-examen-publicado-1', JSON.stringify(base));
+  assert.deepEqual(examenLocal([]), base);
+  assert.deepEqual(await guardarPreguntas(base, lista), { preguntas: lista });
+  estado.set('circulo-examen-publicado-1', JSON.stringify([]));
+  assert.deepEqual(examenLocal(base), lista);
+  assert.deepEqual(await descargarExamen('./examen.json'), lista);
+  await guardarPreguntas(lista, []);
+  assert.deepEqual(examenLocal(base), []);
+  assert.deepEqual(await descargarExamen('./examen.json'), []);
+  assert.equal(red.mock.callCount(), 0);
 });
 
-test('Una edición simultánea, un archivo dañado o un token pegado como pregunta impiden la escritura', async (t) => {
-  const otra = [{ id: 7, texto: 'Edición paralela' }];
-  const mock = t.mock.method(globalThis, 'fetch', async () => respuesta(otra));
-  assert.deepEqual((await publicarExamen(acceso, base, lista)).conflicto, otra);
-  assert.equal(mock.mock.callCount(), 1);
-  mock.mock.mockImplementation(async () => respuesta([base[0], base[0]]));
-  await assert.rejects(publicarExamen(acceso, base, lista), /formato/);
-  await assert.rejects(publicarExamen(acceso, base, [{ id: 1, texto: acceso }]), /token/);
-  await assert.rejects(publicarExamen('no válido', base, lista), /token/);
-  assert.equal(mock.mock.callCount(), 2);
+test('El editor no sobrescribe otra ventana, no duplica el alta al reintentar y avisa si falta espacio', async (t) => {
+  dispositivo(t);
+  await guardarPreguntas(base, lista);
+  assert.deepEqual(await guardarPreguntas(base, lista), { preguntas: lista });
+  assert.deepEqual(await guardarPreguntas(base, []), { conflicto: lista });
+  assert.deepEqual(examenLocal(base), lista);
+  localStorage.setItem = () => { throw Error('Sin espacio'); };
+  await assert.rejects(guardarPreguntas(lista, []), /espacio/);
+  assert.deepEqual(examenLocal(base), lista);
 });
 
-test('Una respuesta perdida se puede reintentar sin repetir el alta y sin duplicar la petición de escritura', async (t) => {
-  const mock = t.mock.method(globalThis, 'fetch', async () => respuesta(lista));
-  assert.deepEqual((await publicarExamen(acceso, base, lista)).preguntas, lista);
-  assert.equal(mock.mock.callCount(), 1);
+test('Si la portada clásica está cargando, una edición local tiene prioridad al llegar la respuesta', async (t) => {
+  dispositivo(t);
+  let devolver;
+  t.mock.method(globalThis, 'fetch', () => new Promise(resolve => { devolver = resolve; }));
+  const descarga = descargarExamen('./examen.json');
+  await guardarPreguntas(base, lista);
+  devolver(Response.json(base));
+  assert.deepEqual(await descarga, lista);
+  assert.deepEqual(examenLocal([]), lista);
 });
 
-test('Los fallos de permisos y los conflictos del servidor no se presentan como una publicación correcta', async (t) => {
-  const mock = t.mock.method(globalThis, 'fetch', async () => new Response('', { status: 401 }));
-  await assert.rejects(publicarExamen(acceso, base, lista), /caducado/);
-  mock.mock.mockImplementation(async (_, opts) =>
-    opts.method === 'GET' ? respuesta(base) : new Response('', { status: 409 }));
-  await assert.rejects(publicarExamen(acceso, base, lista), /rechazó/);
-});
-
-test('La versión antigua de Pages no deshace una publicación recién confirmada', async (t) => {
-  let publicada = base;
-  t.mock.method(globalThis, 'fetch', async () => Response.json(publicada));
-  confirmarPublicacion(lista);
-  assert.deepEqual(await descargarExamen('../examen.json'), lista);
-  publicada = lista;
-  assert.deepEqual(await descargarExamen('../examen.json'), lista);
-  publicada = [];
-  assert.deepEqual(await descargarExamen('../examen.json'), []);
+test('Las copias de Círculo incluyen preguntas y orden. Se admiten copias anteriores sin preguntas', async (t) => {
+  const estado = dispositivo(t);
+  const prep = { sacerdote: false, omitir: [2], comentarios: { 7: 'Privado' }, notas: {}, fs: 17.28, tema: 'blanco' };
+  const copias = copiasCirculo('p', 'n', () => prep, () => {}, base);
+  assert.deepEqual(copias.descargar().datos.datos.preguntas, base);
+  await guardarPreguntas(base, lista);
+  const copia = copias.descargar().datos;
+  assert.equal(copia.version, 2);
+  assert.deepEqual(copia.datos.preguntas, lista);
+  const abrir = obj => copias.archivo(new Blob([JSON.stringify(obj)]));
+  const vieja = await abrir({ ...copia, version: 1, datos: { prep, notas: {} } });
+  assert.equal(vieja.datos.preguntas, undefined);
+  assert.deepEqual((await abrir(copia)).datos.preguntas, lista);
+  await assert.rejects(abrir({ ...copia, datos: { prep, notas: {} } }));
+  assert.throws(() => validarCirculo({ ...copia.datos, preguntas: [lista[0], lista[0]] }));
+  estado.set(CLAVE_EXAMEN, 'incompleto');
+  assert.throws(() => copias.descargar());
+  await assert.rejects(guardarPreguntas(lista, []), /leer/);
+  assert.equal(estado.get(CLAVE_EXAMEN), 'incompleto');
 });

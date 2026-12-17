@@ -27,23 +27,22 @@
 }
 .gestionar-examen textarea { resize:vertical; font-size:max(16px,var(--fs)); max-height:40dvh }
 .gestionar-examen :is(input,textarea):focus { outline:2px solid var(--gold); outline-offset:2px }
-.posicion-examen,.sesion-github,.acciones-examen { display:flex; align-items:center; gap:12px; justify-content:space-between }
-.posicion-examen { margin-top:14px }
+.posicion-examen,.acciones-examen { display:flex; align-items:center; gap:12px; justify-content:space-between }
+.posicion-examen { margin:16px 0 20px }
 .posicion-examen label { margin:0 }
 .gestionar-examen .posicion-examen input { width:82px; padding:9px; text-align:center }
 .gestionar-examen .peligro { color:var(--bg); background:var(--red); border-color:var(--red) }
 .gestionar-examen button:disabled { opacity:.55; cursor:default }
-.gestionar-examen .error-examen { color:var(--red); line-height:1.5 }
+.gestionar-examen :is(.error-examen,.aviso-examen) {
+  margin:12px 0 14px; padding:12px 14px; border-radius:14px; background:var(--tint);
+  color:var(--ink); font-size:15px; line-height:1.5; text-align:left;
+  scroll-margin-block:14px calc(92px + var(--bot));
+}
+.gestionar-examen .error-examen { color:var(--red) }
 .gestionar-examen .resultado { padding:12px; margin:0 0 14px; border-radius:14px; background:var(--tint); text-align:center }
-.acceso-github { margin:20px 0 14px; padding-top:18px; border-top:1px solid var(--line) }
-.acceso-github details { font-size:14px; color:var(--soft) }
-.acceso-github summary { padding:12px 2px; color:var(--gold); font-weight:700; cursor:pointer }
-.acceso-github ol { margin:0; padding-left:20px }
-.acceso-github li { margin-bottom:8px }
-.acceso-github a,.gestionar-examen .nota a { color:var(--gold) }
-.sesion-github { margin:10px 0; font-size:14px; color:var(--soft) }
+.gestionar-examen .nota a { color:var(--gold) }
 .acciones-examen { margin-top:10px; flex-wrap:wrap }
-.sesion-github button,.acciones-examen button,.acciones-examen a {
+.acciones-examen button,.acciones-examen a {
   display:inline-flex; align-items:center; min-height:44px; padding:4px;
   background:none; border:0; color:var(--gold); font-weight:700; text-decoration:none;
 }
