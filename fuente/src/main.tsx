@@ -13,6 +13,7 @@ import original from '../../examen.json';
 import simbolo from '../../simbolo.svg?inline';
 import { Evangelio } from './Evangelio';
 import { paisaje } from './paisaje';
+import { vigilarSilabas } from './silabas.js';
 import { Preguntas as GestorPreguntas } from './Preguntas';
 
 type Preguntas = { id: number; texto: string }[];
@@ -1174,7 +1175,9 @@ document.addEventListener('selectstart', (e) => {
   if (!(e.target as Element).closest?.('textarea,input')) e.preventDefault();
 });
 
-createRoot(document.getElementById('root')!).render(<App />);
+const raiz = document.getElementById('root')!;
+createRoot(raiz).render(<App />);
+vigilarSilabas(raiz);
 
 // Funcionamiento sin conexión.
 if ('serviceWorker' in navigator && window.isSecureContext && import.meta.env.PROD) {
