@@ -1059,7 +1059,7 @@ function App() {
       <nav className="tabs" aria-label="Secciones">
         {(
           [
-            ['inicio', '#inicio', 'Círculo', 'M22 12a10 10 0 1 1-20 0a10 10 0 1 1 20 0M12 2v20M4 6h16'],
+            ['inicio', '#inicio', 'Círculo', 'M21.5 12a9.5 9.5 0 1 1-19 0a9.5 9.5 0 1 1 19 0M12 7.2v9.6M9 10.6h6'],
             ['examen', '#parte-5', 'Examen', 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2'],
             ['notas', '#notas', 'Mis notas', 'M4 20h4L19 9l-4-4L4 16zM13.5 6.5l4 4'],
             ['preparar', '#preparar', 'Preparar', 'M5 4h10l4 4v12H5zM14 4v5h5M8.5 13h7M8.5 16.5h5'],
