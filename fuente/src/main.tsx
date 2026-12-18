@@ -345,12 +345,12 @@ const IDIOMAS: [Idioma, string][] = [
 ];
 function Preces() {
   const [idioma, setIdioma] = useState<Idioma>(() => {
-    const v = leer<string>('circulo-preces-idioma', 'ambos');
-    return v === 'la' || v === 'es' ? v : 'ambos';
+    const v = leer<string>('circulo-preces-lengua', 'la');
+    return v === 'ambos' || v === 'es' ? v : 'la';
   });
   const elegir = (v: Idioma) => {
     setIdioma(v);
-    guardar('circulo-preces-idioma', v);
+    guardar('circulo-preces-lengua', v);
   };
   const texto = (l: LineaPreces) =>
     idioma === 'es' ? (

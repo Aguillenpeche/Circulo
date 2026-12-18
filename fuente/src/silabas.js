@@ -84,13 +84,13 @@ function parte(w) {
   return r + w.slice(a);
 }
 const SEL = '.parte p.tx,.parte p.rub,.fundido p.rub,.parte .vr,.parte .lat,.evangelio p,.plan dd,.preg>span,.nota';
+// Se puede repetir sin riesgo: las palabras ya partidas no se vuelven a partir,
+// así que también sirve cuando React cambia el texto (por ejemplo, al pasar del latín al castellano).
 function trata(el) {
-  if (el.dataset.sil || el.closest('textarea,[contenteditable]')) return;
-  el.dataset.sil = '1';
-  if (el.querySelector('br') || el.matches('.st,.vs') || el.textContent.trim().length < 50) {
-    el.classList.add('verso');
-    return;
-  } /* versos y frases cortas: ni justificados ni partidos */
+  if (el.closest('textarea,[contenteditable]')) return;
+  const corta = el.querySelector('br') || el.matches('.st,.vs') || el.textContent.replace(/\u00ad/g, '').trim().length < 50;
+  el.classList.toggle('verso', !!corta); /* versos y frases cortas: ni justificados ni partidos */
+  if (corta) return;
   let tw = document.createTreeWalker(el, 4),
     n,
     L = [];
@@ -98,7 +98,7 @@ function trata(el) {
   L.forEach(function (t) {
     if (t.parentElement.closest('.m,.ant,a,button')) return;
     let v = t.nodeValue;
-    let nv = v.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñæœÆŒ]{6,}/g, parte);
+    let nv = v.replace(/[A-Za-zÁÉÍÓÚÜÑáéíóúüñæœÆŒ\u00ad]{6,}/g, (w) => (w.includes('\u00ad') ? w : parte(w)));
     if (nv !== v) t.nodeValue = nv;
   });
 }
@@ -117,5 +117,5 @@ export function vigilarSilabas(raiz) {
       pendiente = 0;
       silabear(raiz);
     });
-  }).observe(raiz, { childList: true, subtree: true });
+  }).observe(raiz, { childList: true, subtree: true, characterData: true });
 }
