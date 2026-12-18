@@ -373,8 +373,8 @@ function Preces() {
         ))}
       </div>
       <p className="serviam">
-        Sérviam!
-        <span>¡Te serviré!</span>
+        {idioma === 'es' ? '¡Te serviré!' : 'Sérviam!'}
+        {idioma === 'ambos' && <span>¡Te serviré!</span>}
       </p>
       {PRECES.map((l, i) =>
         l.t === 'v' || l.t === 'r' ? (
