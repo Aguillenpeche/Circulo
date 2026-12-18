@@ -15,7 +15,7 @@ function exportar(nombre, w, h, escala) {
 }
 for (const n of [180, 192, 512, 'maskable']) {
   const lado = n === 'maskable' ? 512 : n;
-  const nombre = n === 'maskable' ? 'icono-maskable-512.png' : `icono-${n}.png`;
+  const nombre = n === 'maskable' ? 'azul-maskable-512.png' : `azul-${n}.png`;
   exportar(nombre, lado, lado, n === 'maskable' ? 0.62 : 0.76);
   copyFileSync('public/' + nombre, `../icono-circulo-${n}.png`);
 }
