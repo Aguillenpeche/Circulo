@@ -28,6 +28,7 @@ type Prep = {
   notas: Record<string, string>;
   fs: number;
   tema: Tema;
+  alinear?: 'justify' | 'left';
 };
 type Notas = Record<string, Record<string, string | number>>;
 
@@ -81,7 +82,7 @@ const inicialPrep = (): Prep => {
           : 'blanco';
   // Tamaños de la versión anterior → los equivalentes actuales.
   const fs = ({ 16: 15.5, 18: 17.28, 21: 20, 24: 23 } as Record<number, number>)[p.fs] ?? p.fs;
-  return { ...p, tema, fs };
+  return { ...p, tema, fs, alinear: p.alinear === 'left' ? 'left' : 'justify' };
 };
 
 const hoy = () => {
@@ -770,10 +771,10 @@ function useHash() {
 
 // Mismo tamaño de texto que el Misal (1,08 rem = 17,28 px) y tres grados más.
 const TAM: [number, string][] = [
-  [15.5, 'A−'],
-  [17.28, 'A'],
-  [20, 'A+'],
-  [23, 'A++'],
+  [15.5, 'Letra pequeña'],
+  [17.28, 'Letra normal'],
+  [20, 'Letra grande'],
+  [23, 'Letra muy grande'],
 ];
 const TEMAS: [Tema, string][] = [
   ['auto', 'Auto'],
@@ -873,9 +874,10 @@ function App() {
   useLayoutEffect(() => {
     const raiz = document.documentElement;
     raiz.dataset.tema = fondo;
+    raiz.classList.toggle('just', prep.alinear !== 'left');
     raiz.style.setProperty('--fs', prep.fs + 'px');
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', COLOR[fondo]);
-  }, [fondo, prep.fs]);
+  }, [fondo, prep.fs, prep.alinear]);
 
   // Solo la barra fija reserva espacio encima de la lectura.
   useLayoutEffect(() => {
@@ -1040,30 +1042,57 @@ function App() {
         {panel && (
           <div id="ajustes" className={'panel' + (cerrando ? ' cerrando' : '')}>
             <div className="seg">
-              <span>Tamaño</span>
+              <span>Tamaño de letra</span>
               <div className="pista">
-              {TAM.map(([v, l]) => (
-                <button key={v} type="button" aria-pressed={prep.fs === v} onClick={() => cambiar({ fs: v })}>
-                  {l}
-                </button>
-              ))}
+                {TAM.map(([v, l], i) => (
+                  <button
+                    key={v}
+                    type="button"
+                    data-f={i}
+                    aria-label={l}
+                    aria-pressed={prep.fs === v}
+                    onClick={() => cambiar({ fs: v })}
+                  >
+                    A
+                  </button>
+                ))}
               </div>
             </div>
             <div className="seg">
               <span>Fondo</span>
               <div className="pista">
-              {TEMAS.map(([v, l]) => (
-                <button
-                  key={v}
-                  type="button"
-                  aria-pressed={prep.tema === v}
-                  title={v === 'auto' ? 'Claro u oscuro según el iPhone' : undefined}
-                  aria-label={v === 'auto' ? 'Automático: claro u oscuro según el iPhone' : undefined}
-                  onClick={() => cambiar({ tema: v })}
-                >
-                  {l}
-                </button>
-              ))}
+                {TEMAS.map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={prep.tema === v}
+                    title={v === 'auto' ? 'Claro u oscuro según el iPhone' : undefined}
+                    aria-label={v === 'auto' ? 'Automático: claro u oscuro según el iPhone' : undefined}
+                    onClick={() => cambiar({ tema: v })}
+                  >
+                    {l}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="seg">
+              <span>Texto</span>
+              <div className="pista">
+                {(
+                  [
+                    ['justify', 'Justificado'],
+                    ['left', 'A la izquierda'],
+                  ] as const
+                ).map(([v, l]) => (
+                  <button
+                    key={v}
+                    type="button"
+                    aria-pressed={(prep.alinear ?? 'justify') === v}
+                    onClick={() => cambiar({ alinear: v })}
+                  >
+                    {l}
+                  </button>
+                ))}
               </div>
             </div>
             <a className="ir-copias" href="#copias" onClick={() => setPanel(false)}>
