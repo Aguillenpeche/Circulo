@@ -317,3 +317,7 @@ h2.lh{font-weight:var(--fdw);letter-spacing:var(--fdls)}
 .serviam span{display:block;font-weight:600;font-size:.72em;color:var(--soft);margin-top:2px}
 .trad{display:block;margin-top:3px;font-weight:500;font-size:.88em;line-height:1.5;color:var(--soft)}
 .rub .trad{color:inherit;opacity:.8}
+/* ---------- Color propio del Círculo: azul, el mismo del icono ---------- */
+:root,html[data-tema=claro]{--gold:#2f5584;--tint:rgba(47,85,132,.1);--sobre-oro:#fff}
+html[data-tema=noche]{--gold:#a3c0e8;--tint:rgba(163,192,232,.14);--sobre-oro:#0e1a2b}
+html[data-tema=noche] .marca img{mix-blend-mode:normal;filter:brightness(2.1) saturate(.75)}

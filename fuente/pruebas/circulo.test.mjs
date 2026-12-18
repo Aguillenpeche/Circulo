@@ -26,18 +26,18 @@ test('Cada pantalla de iPhone y iPad tiene su imagen de arranque con el tamaño 
 test('El logotipo se pinta antes de que cargue la app y el icono es blanco', () => {
   const html = leer('index.html');
   assert.match(html, /<div id="marca-inicial"><svg/);
-  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="icono-180.png"/);
+  assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="azul-180.png"/);
   const imagen = readFileSync(new URL('../simbolo.svg', out)).toString('base64');
   assert.ok(html.includes('data:image/svg+xml;base64,' + imagen));
   for (const n of [180, 192, 512]) {
-    assert.deepEqual(png(`icono-${n}.png`), [n, n]);
-    assert.deepEqual(readFileSync(new URL(`icono-${n}.png`, out)), readFileSync(new URL(`../icono-circulo-${n}.png`, out)));
+    assert.deepEqual(png(`azul-${n}.png`), [n, n]);
+    assert.deepEqual(readFileSync(new URL(`azul-${n}.png`, out)), readFileSync(new URL(`../icono-circulo-${n}.png`, out)));
   }
   const man = JSON.parse(leer('manifest.webmanifest'));
   assert.equal(man.background_color, '#ffffff');
   assert.equal(man.display, 'standalone');
   for (const { src } of man.icons) assert.ok(existsSync(new URL(src, out)), src);
-  const b = readFileSync(new URL('icono-180.png', out));
+  const b = readFileSync(new URL('azul-180.png', out));
   assert.equal(b[25], 2, 'icono sin transparencia (RGB)');
 });
 
