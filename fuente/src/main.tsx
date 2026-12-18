@@ -13,6 +13,7 @@ import original from '../../examen.json';
 import simbolo from '../../simbolo.svg?inline';
 import { Evangelio } from './Evangelio';
 import { paisaje } from './paisaje';
+import { PRECES, type LineaPreces } from './preces';
 import { vigilarSilabas } from './silabas.js';
 import { Preguntas as GestorPreguntas } from './Preguntas';
 
@@ -336,12 +337,60 @@ function Examen({ prep, cambiar, preguntas }: ConPreguntas) {
     </>
   );
 }
+type Idioma = 'la' | 'ambos' | 'es';
+const IDIOMAS: [Idioma, string][] = [
+  ['la', 'Latín'],
+  ['ambos', 'Ambos'],
+  ['es', 'Castellano'],
+];
 function Preces() {
+  const [idioma, setIdioma] = useState<Idioma>(() => {
+    const v = leer<string>('circulo-preces-idioma', 'ambos');
+    return v === 'la' || v === 'es' ? v : 'ambos';
+  });
+  const elegir = (v: Idioma) => {
+    setIdioma(v);
+    guardar('circulo-preces-idioma', v);
+  };
+  const texto = (l: LineaPreces) =>
+    idioma === 'es' ? (
+      l.es
+    ) : idioma === 'la' ? (
+      l.la
+    ) : (
+      <>
+        {l.la}
+        <span className="trad">{l.es}</span>
+      </>
+    );
   return (
     <>
-      <p className="rub" style={{ textAlign: 'center' }}>
-        Se rezan las Preces.
+      <div className="tabs2 idioma-preces" role="group" aria-label="Idioma de las Preces">
+        {IDIOMAS.map(([v, n]) => (
+          <button key={v} type="button" aria-pressed={idioma === v} onClick={() => elegir(v)}>
+            {n}
+          </button>
+        ))}
+      </div>
+      <p className="serviam">
+        Sérviam!
+        <span>¡Te serviré!</span>
       </p>
+      {PRECES.map((l, i) =>
+        l.t === 'v' || l.t === 'r' ? (
+          <VR key={i} r={l.t === 'r'}>
+            {l.t === 'r' ? <b>{texto(l)}</b> : texto(l)}
+          </VR>
+        ) : l.t === 'rub' ? (
+          <p key={i} className="rub">
+            {texto(l)}
+          </p>
+        ) : (
+          <p key={i} className="tx lat">
+            {texto(l)}
+          </p>
+        ),
+      )}
       <Orn />
       <p className="om">Final del Círculo</p>
       <div className="cta" style={{ marginTop: 18 }}>

@@ -310,3 +310,10 @@ h2.lh{font-weight:var(--fdw);letter-spacing:var(--fdls)}
   margin:20px auto;
   max-width:32rem;
 }
+
+/* Preces */
+.idioma-preces{margin:4px 0 18px}
+.serviam{text-align:center;font-weight:800;font-size:calc(var(--fs) + 4px);color:var(--red);margin:6px 0 18px}
+.serviam span{display:block;font-weight:600;font-size:.72em;color:var(--soft);margin-top:2px}
+.trad{display:block;margin-top:3px;font-weight:500;font-size:.88em;line-height:1.5;color:var(--soft)}
+.rub .trad{color:inherit;opacity:.8}
