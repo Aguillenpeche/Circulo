@@ -1041,14 +1041,17 @@ function App() {
           <div id="ajustes" className={'panel' + (cerrando ? ' cerrando' : '')}>
             <div className="seg">
               <span>Tamaño</span>
+              <div className="pista">
               {TAM.map(([v, l]) => (
                 <button key={v} type="button" aria-pressed={prep.fs === v} onClick={() => cambiar({ fs: v })}>
                   {l}
                 </button>
               ))}
+              </div>
             </div>
             <div className="seg">
               <span>Fondo</span>
+              <div className="pista">
               {TEMAS.map(([v, l]) => (
                 <button
                   key={v}
@@ -1061,6 +1064,7 @@ function App() {
                   {l}
                 </button>
               ))}
+              </div>
             </div>
             <a className="ir-copias" href="#copias" onClick={() => setPanel(false)}>
               Copias de seguridad <span aria-hidden="true">›</span>
