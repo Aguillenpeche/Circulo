@@ -12,6 +12,7 @@ import { examenLocal, observarExamen, preguntasActivas, subtituloExamen } from '
 import original from '../../examen.json';
 import simbolo from '../../simbolo.svg?inline';
 import { Evangelio } from './Evangelio';
+import { paisaje } from './paisaje';
 import { Preguntas as GestorPreguntas } from './Preguntas';
 
 type Preguntas = { id: number; texto: string }[];
@@ -663,6 +664,13 @@ function Inicio({ prep, preguntas }: { prep: Prep; preguntas: Preguntas }) {
   return (
     <>
       <section className="hero">
+        <svg
+          className="paisaje"
+          aria-hidden="true"
+          viewBox="0 0 360 170"
+          preserveAspectRatio="xMidYMid slice"
+          dangerouslySetInnerHTML={{ __html: paisaje }}
+        />
         <small>{fechaLarga(hoy())}</small>
         <h1>Círculo de estudios</h1>
         <p>Las ocho partes del Círculo, paso a paso, con las oraciones, el plan de vida y el examen.</p>
