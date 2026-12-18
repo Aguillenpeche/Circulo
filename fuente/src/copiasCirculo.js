@@ -13,7 +13,7 @@ export function validarCirculo({ prep, notas, preguntas }) {
     !textos(comentarios, /^[1-9]\d*$/) ||
     !Object.keys(comentarios).every((id) => idValido(Number(id))) ||
     !textos(prep.notas, /^(evangelio|norma|lectura|asuntos)$/) ||
-    !['blanco', 'claro', 'noche'].includes(tema) ||
+    !['auto', 'blanco', 'claro', 'noche'].includes(tema) ||
     ![15.5, 17.28, 20, 23].includes(fs) ||
     !mapa(notas)
   )

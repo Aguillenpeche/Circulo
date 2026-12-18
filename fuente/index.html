@@ -23,6 +23,7 @@
         var t = JSON.parse(localStorage.getItem('circulo-estudios-1') || '{}').tema;
         var m = { dark: 'noche', light: 'claro' };
         t = m[t] || t;
+        if (!t || t === 'auto') t = matchMedia('(prefers-color-scheme: dark)').matches ? 'noche' : 'blanco';
         if (t === 'claro' || t === 'noche') document.documentElement.dataset.tema = t;
       } catch (e) {}
     </script>

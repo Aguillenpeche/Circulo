@@ -19,7 +19,8 @@ type Preguntas = { id: number; texto: string }[];
 
 /* ---------- Datos guardados en el móvil (mismas claves que la versión anterior) ---------- */
 
-type Tema = 'blanco' | 'claro' | 'noche';
+type Fondo = 'blanco' | 'claro' | 'noche';
+type Tema = Fondo | 'auto';
 type Prep = {
   sacerdote: boolean;
   omitir: number[];
@@ -48,6 +49,18 @@ function guardar(clave: string, valor: unknown) {
     return false;
   }
 }
+const consultaOscuro = () => window.matchMedia?.('(prefers-color-scheme: dark)');
+function useOscuro() {
+  const [oscuro, setOscuro] = useState(() => !!consultaOscuro()?.matches);
+  useEffect(() => {
+    const m = consultaOscuro();
+    if (!m) return;
+    const cambio = () => setOscuro(m.matches);
+    m.addEventListener?.('change', cambio);
+    return () => m.removeEventListener?.('change', cambio);
+  }, []);
+  return oscuro;
+}
 const inicialPrep = (): Prep => {
   const p = leer<Omit<Prep, 'tema'> & { tema: string }>(KEY, {
     sacerdote: false,
@@ -55,10 +68,17 @@ const inicialPrep = (): Prep => {
     comentarios: {},
     notas: {},
     fs: 17.28,
-    tema: 'blanco',
+    tema: 'auto',
   });
   // La versión anterior guardaba '', 'dark' o 'light'.
-  const tema: Tema = p.tema === 'dark' || p.tema === 'noche' ? 'noche' : p.tema === 'light' || p.tema === 'claro' ? 'claro' : 'blanco';
+  const tema: Tema =
+    p.tema === 'auto'
+      ? 'auto'
+      : p.tema === 'dark' || p.tema === 'noche'
+        ? 'noche'
+        : p.tema === 'light' || p.tema === 'claro'
+          ? 'claro'
+          : 'blanco';
   // Tamaños de la versión anterior → los equivalentes actuales.
   const fs = ({ 16: 15.5, 18: 17.28, 21: 20, 24: 23 } as Record<number, number>)[p.fs] ?? p.fs;
   return { ...p, tema, fs };
@@ -756,11 +776,12 @@ const TAM: [number, string][] = [
   [23, 'A++'],
 ];
 const TEMAS: [Tema, string][] = [
+  ['auto', 'Auto'],
   ['blanco', 'Blanco'],
   ['claro', 'Claro'],
   ['noche', 'Noche'],
 ];
-const COLOR: Record<Tema, string> = { blanco: '#ffffff', claro: '#f7f3ea', noche: '#0e1a2b' };
+const COLOR: Record<Fondo, string> = { blanco: '#ffffff', claro: '#f7f3ea', noche: '#0e1a2b' };
 
 function App() {
   const { h, dir } = useHash();
@@ -846,12 +867,15 @@ function App() {
   };
 
   // Tema, tamaño y color de la barra del sistema.
+  // «Auto» sigue el modo claro u oscuro del iPhone.
+  const oscuro = useOscuro();
+  const fondo: Fondo = prep.tema === 'auto' ? (oscuro ? 'noche' : 'blanco') : prep.tema;
   useLayoutEffect(() => {
     const raiz = document.documentElement;
-    raiz.dataset.tema = prep.tema;
+    raiz.dataset.tema = fondo;
     raiz.style.setProperty('--fs', prep.fs + 'px');
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', COLOR[prep.tema]);
-  }, [prep.tema, prep.fs]);
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', COLOR[fondo]);
+  }, [fondo, prep.fs]);
 
   // Solo la barra fija reserva espacio encima de la lectura.
   useLayoutEffect(() => {
@@ -1026,7 +1050,14 @@ function App() {
             <div className="seg">
               <span>Fondo</span>
               {TEMAS.map(([v, l]) => (
-                <button key={v} type="button" aria-pressed={prep.tema === v} onClick={() => cambiar({ tema: v })}>
+                <button
+                  key={v}
+                  type="button"
+                  aria-pressed={prep.tema === v}
+                  title={v === 'auto' ? 'Claro u oscuro según el iPhone' : undefined}
+                  aria-label={v === 'auto' ? 'Automático: claro u oscuro según el iPhone' : undefined}
+                  onClick={() => cambiar({ tema: v })}
+                >
                   {l}
                 </button>
               ))}
