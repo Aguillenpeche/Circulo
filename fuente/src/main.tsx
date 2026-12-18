@@ -694,7 +694,6 @@ function Inicio({ prep, preguntas }: { prep: Prep; preguntas: Preguntas }) {
         />
         <small>{fechaLarga(hoy())}</small>
         <h1>Círculo de estudios</h1>
-        <p>Las ocho partes del Círculo, paso a paso, con las oraciones, el plan de vida y el examen.</p>
         <div className="cta">
           <a className="btn gold" href="#parte-1" data-empezar="">
             Empezar el Círculo
