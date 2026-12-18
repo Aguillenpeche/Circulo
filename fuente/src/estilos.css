@@ -111,7 +111,7 @@ h3{font-size:calc(var(--fs) + 3px);margin:28px 0 8px;letter-spacing:-.01em;text-
 .nota strong{color:var(--ink);display:block;margin-bottom:4px}
 .nota p{margin:6px 0;white-space:pre-wrap;color:var(--ink);font-size:var(--fs)}
 .nota a{color:var(--gold)}
-.preg{display:grid;grid-template-columns:38px 1fr;gap:8px;padding:12px 4px;border-top:1px solid var(--line);font-size:var(--fs);line-height:1.55;cursor:pointer}
+.preg{display:grid;grid-template-columns:1.75em 1fr;gap:8px;padding:12px 14px 12px 8px;border-top:1px solid var(--line);font-size:var(--fs);line-height:1.55;cursor:pointer}
 .preg:first-child{border-top:0}
 .preg span,.chk span{overflow-wrap:anywhere}
 .preg .nm{font-weight:800;color:var(--gold);text-align:right}
