@@ -197,8 +197,7 @@ html[data-tema='noche'] .dibujo svg {
     transform 0.15s,
     opacity 0.15s;
 }
-#formulario button:active,
-.zona-activa:active {
+#formulario button:active {
   transform: scale(0.975);
 }
 #formulario .principal {
@@ -282,11 +281,6 @@ html[data-tema='noche'] .dibujo svg {
   gap: 6px;
   transition: transform 0.15s;
 }
-.zona-activa span:last-child {
-  font-size: 22px;
-  line-height: 1;
-  padding-left: 2px;
-}
 .zona-activa svg {
   color: var(--gold);
   flex: none;
@@ -349,4 +343,30 @@ html[data-tema='noche'] .dibujo svg {
   from {
     opacity: 0.18;
   }
+}
+
+#enlaces:has(#cancelar[hidden]) {
+  margin: 0;
+}
+#formulario .principal[disabled] {
+  opacity: 0.8;
+}
+#formulario .principal svg {
+  flex: none;
+}
+#acceso:not([data-estado='cerrado']):not([data-estado='fuera']):not([data-estado='imprecisa'])
+  #entrar:not(:disabled)
+  svg {
+  display: none;
+}
+html[data-restriccion='abierta'] .zona-activa svg {
+  display: none;
+}
+html[data-restriccion='abierta'] .zona-activa .con-zona,
+html:not([data-restriccion='abierta']) .zona-activa .sin-zona {
+  display: none;
+}
+
+#detalle {
+  overflow-wrap: anywhere;
 }

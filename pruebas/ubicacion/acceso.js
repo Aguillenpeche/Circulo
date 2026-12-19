@@ -1,4 +1,5 @@
-import { claveZona, zonaValida, numero, posicion, comprobar } from './zona.js';
+import { posicion, comprobar } from './zona.js';
+import { centro, leerConfiguracion, serializar } from './configuracion.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('root'),
@@ -6,33 +7,24 @@ const app = $('root'),
   formulario = $('formulario');
 const opciones = { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 };
 const titulo = 'Círculo de estudios · Prueba de ubicación';
-let zona = leerZona(),
-  vista,
-  sesion,
-  reanudar = false,
-  montada = false,
-  desplazamiento = 0;
-let tituloAnterior = '';
 const metros = (n) => Math.ceil(n) + ' m';
+let sesion = null,
+  config = null,
+  zona = null,
+  generacion = 0,
+  renovarConfig = 0;
+let reanudar = false,
+  montada = false,
+  desplazamiento = 0,
+  tituloAnterior = '',
+  bloqueada = false;
 
-function leerZona() {
-  try {
-    const z = JSON.parse(localStorage.getItem(claveZona));
-    if (zonaValida(z)) return { lat: z.lat, lon: z.lon, radio: z.radio };
-  } catch {}
-  return null;
-}
-function guardar(z) {
-  try {
-    if (!zonaValida(z)) throw Error();
-    const literal = JSON.stringify({ lat: z.lat, lon: z.lon, radio: z.radio });
-    localStorage.setItem(claveZona, literal);
-    if (localStorage.getItem(claveZona) !== literal) throw Error();
-    zona = leerZona();
-    return !!zona;
-  } catch {
-    return false;
-  }
+// No usar nunca la zona de la primera maqueta, ni siquiera si se pierde la red.
+try {
+  localStorage.removeItem('prueba-geo-circulo-zona-1');
+} catch {}
+if ('serviceWorker' in navigator && window.isSecureContext) {
+  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
 }
 function mensaje(estado, encabezado, detalle, medidas = '') {
   acceso.dataset.estado = estado;
@@ -41,66 +33,11 @@ function mensaje(estado, encabezado, detalle, medidas = '') {
   $('medidas').hidden = !medidas;
   $('medidas').textContent = medidas;
 }
-function botones(...ids) {
-  for (const b of $('enlaces').children) b.hidden = !ids.includes(b.id);
-}
-function aviso(texto) {
-  $('aviso').hidden = !texto;
-  $('aviso').textContent = texto;
-}
-function configurar(modo = zona ? 'entrar' : 'crear') {
-  vista = modo;
-  aviso('');
-  $('manual').hidden = modo !== 'manual';
-  $('radio').hidden = modo === 'entrar';
-  $('radio').disabled = $('manual').disabled = $('entrar').disabled = false;
+function botones(texto, espera = false) {
   formulario.hidden = false;
-  switch (modo) {
-    case 'crear':
-      mensaje(
-        'inicio',
-        'Define la zona de acceso',
-        'Sitúate en el centro y elige hasta qué distancia se podrá abrir el Círculo.',
-      );
-      $('accion').textContent = 'Fijar aquí y entrar';
-      botones('escribir');
-      break;
-    case 'entrar':
-      mensaje(
-        'cerrado',
-        'Acceso al Círculo',
-        'Para entrar tienes que estar a un máximo de ' +
-          metros(zona.radio) +
-          ' del centro guardado en este dispositivo.',
-      );
-      $('accion').textContent = 'Comprobar ubicación';
-      botones('cambiar');
-      break;
-    case 'editar':
-      mensaje(
-        'edicion',
-        'Zona de prueba',
-        'Ajusta el radio del centro guardado o elige otro punto. Los cambios solo se aplicarán aquí.',
-      );
-      $('accion').textContent = 'Guardar y comprobar';
-      botones('fijar', 'escribir', 'borrar', 'volver');
-      break;
-    case 'manual':
-      mensaje(
-        'manual',
-        'Coordenadas del centro',
-        'Escribe el punto de referencia en grados decimales. Para entrar se comprobará la posición del móvil.',
-      );
-      $('lat').value = zona?.lat.toString() ?? '';
-      $('lon').value = zona?.lon.toString() ?? '';
-      $('accion').textContent = 'Guardar y comprobar';
-      botones('volver');
-  }
-}
-function inicio() {
-  formulario.elements.metros.value = String(zona?.radio ?? 50);
-  $('lat').value = $('lon').value = '';
-  configurar();
+  $('accion').textContent = texto;
+  $('entrar').disabled = espera;
+  $('cancelar').hidden = !espera;
 }
 function detener() {
   const s = sesion;
@@ -122,17 +59,48 @@ function cubrir() {
   }
   document.title = titulo;
 }
-function cerrar(estado = '', lectura = null) {
+function invalidar() {
+  generacion++;
+  clearTimeout(renovarConfig);
   detener();
   cubrir();
+}
+function mostrarEntrada() {
+  const destino = config?.nombre ? 'de ' + config.nombre : 'del centro';
+  if (!config) {
+    mensaje(
+      'red',
+      'No se puede comprobar el acceso',
+      'Necesitas conexión para consultar la zona. Comprueba la red y vuelve a intentarlo.',
+    );
+    botones('Volver a intentar');
+  } else if (!config.activa) {
+    mensaje('libre', 'Círculo de estudios', 'La restricción por ubicación está desactivada.');
+    botones('Entrar en el Círculo');
+  } else if (!zona) {
+    mensaje(
+      'pendiente',
+      'Centro pendiente de configurar',
+      'El acceso está bloqueado hasta que el administrador publique la ubicación del centro.',
+    );
+    botones('Volver a comprobar');
+  } else {
+    mensaje(
+      'cerrado',
+      'Acceso al Círculo',
+      'Para entrar tienes que estar a un máximo de ' + metros(zona.radio) + ' ' + destino + '.',
+    );
+    botones('Comprobar ubicación');
+  }
+}
+function cerrar(estado = '', lectura = null) {
+  invalidar();
   reanudar = false;
-  inicio();
+  mostrarEntrada();
   const datos =
-    lectura && !zona
-      ? 'Precisión ±' + metros(lectura.precision)
-      : lectura && Number.isFinite(lectura.distancia)
-        ? 'Distancia aprox. ' + metros(lectura.distancia) + ' · Precisión ±' + metros(lectura.precision)
-        : '';
+    lectura && Number.isFinite(lectura.distancia)
+      ? 'Distancia aprox. ' + metros(lectura.distancia) + ' · Precisión ±' + metros(lectura.precision)
+      : '';
   const errores = {
     fuera: [
       'Estás fuera de la zona',
@@ -158,24 +126,25 @@ function cerrar(estado = '', lectura = null) {
       'Ubicación no disponible',
       'Abre la prueba con HTTPS en un navegador que permita consultar la ubicación.',
     ],
-    guardado: ['No se ha guardado la zona', 'Permite guardar datos de este sitio antes de volver a intentarlo.'],
-    cambio: ['La zona ha cambiado', 'Vuelve a comprobar la ubicación con el nuevo ajuste.'],
+    formato: [
+      'Configuración no válida',
+      'El administrador debe revisar la zona publicada. El acceso sigue bloqueado.',
+    ],
   };
   if (errores[estado]) {
     mensaje(estado, ...errores[estado], datos);
-    if (zona) $('accion').textContent = 'Volver a comprobar';
+    botones(estado === 'carga' ? 'Recargar la prueba' : 'Volver a comprobar');
   }
-  if (estado === 'carga') $('accion').textContent = 'Recargar la prueba';
   if (!document.hidden) $('titulo').focus({ preventScroll: true });
 }
 async function abrir(s) {
   if (s.abriendo || !app.hidden) return;
   s.abriendo = true;
-  $('accion').textContent = 'Abriendo el Círculo…';
+  botones('Abriendo el Círculo…', true);
   try {
     const modulo = montada ? null : await import('./app/circulo.js');
     if (s !== sesion || document.hidden || s.recuperando || !app.hidden) return;
-    if (Date.now() - s.ultima > 15000) return cerrar('tiempo');
+    if (config.activa && Date.now() - s.ultima > 15000) return cerrar('tiempo');
     acceso.hidden = true;
     app.hidden = false;
     app.inert = false;
@@ -185,9 +154,6 @@ async function abrir(s) {
     } else {
       document.title = tituloAnterior || 'Círculo · Prueba';
       window.scrollTo(0, desplazamiento);
-    }
-    if ('serviceWorker' in navigator && modulo) {
-      navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
     }
   } catch {
     if (s === sesion) cerrar('carga');
@@ -209,7 +175,7 @@ function fallo(s, e) {
       'Buscando señal',
       'La ubicación no está disponible. Esperamos unos segundos para volver a comprobarla.',
     );
-    botones('cancelar');
+    botones('Comprobando ubicación…', true);
     s.plazo = setTimeout(() => {
       if (s === sesion) cerrar('error');
     }, 5000);
@@ -223,7 +189,7 @@ function recibir(s, lectura) {
   if (!p) return cerrar('error');
   if (p.fecha < s.ultima) return;
   s.recuperando = false;
-  const centro = s.fijar ? { lat: p.lat, lon: p.lon, radio: s.radio } : zona;
+  const centro = zona;
   const resultado = comprobar(centro, p);
   if (resultado.estado !== 'dentro') {
     // Una primera medida en interiores puede ser muy aproximada. No mostramos
@@ -239,10 +205,6 @@ function recibir(s, lectura) {
       return;
     }
     return cerrar(resultado.estado, resultado);
-  }
-  if (s.fijar) {
-    if (!guardar(centro)) return cerrar('guardado');
-    s.fijar = false;
   }
   s.ultima = p.fecha;
   clearTimeout(s.plazo);
@@ -271,22 +233,18 @@ function recibir(s, lectura) {
   }, 30000);
   abrir(s);
 }
-function comprobarAhora(fijar = false) {
+function comprobarAhora() {
   detener();
-  reanudar = false;
-  if (document.hidden) return;
-  if (!window.isSecureContext || !navigator.geolocation) return cerrar('soporte');
-  if (!zona && !fijar) return inicio();
-  const s = { fijar, radio: Number(formulario.elements.metros.value), ultima: 0 };
+  if (document.hidden || !config) return;
+  if (config.activa && !zona) return cerrar();
+  const s = { ultima: 0 };
   sesion = s;
-  aviso('');
-  $('manual').hidden = $('radio').hidden = true;
-  $('entrar').disabled = true;
-  $('accion').textContent = 'Comprobando ubicación…';
-  botones('cancelar');
+  if (!config.activa) return abrir(s);
+  if (!window.isSecureContext || !navigator.geolocation) return cerrar('soporte');
+  botones('Comprobando ubicación…', true);
   mensaje(
     'espera',
-    fijar ? 'Localizando el centro' : 'Comprobando tu posición',
+    'Comprobando tu posición',
     'Si el móvil te pide permiso, permite la ubicación precisa para esta prueba.',
   );
   s.plazo = setTimeout(() => {
@@ -303,64 +261,81 @@ function comprobarAhora(fijar = false) {
   }
 }
 
-formulario.addEventListener('submit', (e) => {
-  e.preventDefault();
-  if (sesion) return;
-  if (acceso.dataset.estado === 'carga') return location.reload();
-  const radio = Number(formulario.elements.metros.value);
-  if (vista === 'manual' || vista === 'editar') {
-    const propuesta =
-      vista === 'editar'
-        ? { ...zona, radio }
-        : { lat: numero($('lat').value), lon: numero($('lon').value), radio };
-    if (!zonaValida(propuesta)) return aviso('Comprueba la latitud (−90 a 90) y la longitud (−180 a 180).');
-    if (!guardar(propuesta)) return aviso('No se pudo guardar la zona en este dispositivo.');
+// Cada entrada y vuelta del segundo plano consulta el JSON. También se renueva
+// en primer plano para que una sesión abierta no mantenga una zona retirada.
+async function actualizar({ entrar = false, periodica = false } = {}) {
+  if (document.hidden) return;
+  if (!periodica) {
+    invalidar();
+    reanudar = false;
+    mensaje('consulta', 'Acceso al Círculo', 'Consultando la configuración del centro…');
+    botones('Consultando…', true);
   }
-  comprobarAhora(vista === 'crear');
-});
-$('cancelar').onclick = () => cerrar();
-$('cambiar').onclick = () => configurar('editar');
-$('fijar').onclick = () => comprobarAhora(true);
-$('escribir').onclick = () => configurar('manual');
-$('volver').onclick = () => (vista === 'manual' && zona ? configurar('editar') : inicio());
-$('borrar').onclick = () => {
-  if (!confirm('¿Borrar la zona guardada para esta prueba?')) return;
+  const turno = ++generacion;
+  let actual;
   try {
-    localStorage.removeItem(claveZona);
-    zona = null;
-    inicio();
-  } catch {
-    aviso('No se pudo borrar la zona.');
+    actual = await leerConfiguracion();
+  } catch (error) {
+    if (turno !== generacion || document.hidden) return;
+    config = zona = null;
+    return cerrar(error.message === 'formato' ? 'formato' : 'red');
   }
-};
-window.addEventListener('zona-cerrar', () => cerrar());
-window.addEventListener('zona-configurar', () => {
-  cerrar();
-  if (zona) configurar('editar');
-});
-window.addEventListener('storage', (e) => {
-  if (e.key !== claveZona && e.key !== null) return;
-  zona = leerZona();
-  cerrar(zona ? 'cambio' : '');
-});
-
-// Evita que una respuesta tardía o la vuelta desde la caché del navegador
-// vuelva a mostrar la pantalla anterior sin comprobar la posición.
-function suspender() {
-  if (!sesion) return;
-  reanudar = !app.hidden;
+  if (turno !== generacion || document.hidden) return;
+  const igual = config && serializar(config) === serializar(actual);
+  renovarConfig = setTimeout(() => actualizar({ periodica: true }), 60000);
+  if (periodica && igual) return;
+  const estabaDentro = !app.hidden;
   detener();
   cubrir();
-  inicio();
+  config = actual;
+  zona = centro(config);
+  document.documentElement.dataset.restriccion = config.activa ? 'activa' : 'abierta';
+  mostrarEntrada();
+  if (config.activa && !zona) return;
+  if (entrar || (!bloqueada && (!config.activa || estabaDentro))) return comprobarAhora();
+  // No forzar el diálogo de localización al abrir un enlace por primera vez.
+  if (!bloqueada && navigator.permissions?.query) {
+    try {
+      const permiso = await navigator.permissions.query({ name: 'geolocation' });
+      if (turno === generacion && !document.hidden && permiso.state === 'granted') comprobarAhora();
+    } catch {}
+  }
+}
+formulario.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (sesion || $('entrar').disabled) return;
+  if (acceso.dataset.estado === 'carga') return location.reload();
+  bloqueada = false;
+  actualizar({ entrar: true });
+});
+function bloquear() {
+  bloqueada = true;
+  cerrar();
+}
+$('cancelar').onclick = bloquear;
+window.addEventListener('zona-cerrar', bloquear);
+let suspendida = false;
+function suspender() {
+  if (suspendida) return;
+  suspendida = true;
+  reanudar = !app.hidden;
+  invalidar();
+  mostrarEntrada();
 }
 function volver() {
-  if (document.hidden || !reanudar) return;
-  reanudar = false;
-  zona = leerZona();
-  inicio();
-  if (zona) comprobarAhora();
+  if (document.hidden || !suspendida) return;
+  suspendida = false;
+  actualizar({ entrar: reanudar });
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? suspender() : volver()));
 window.addEventListener('pagehide', suspender);
 window.addEventListener('pageshow', volver);
-inicio();
+window.addEventListener('offline', () => {
+  config = zona = null;
+  cerrar('red');
+});
+window.addEventListener('online', () => {
+  if (!document.hidden && !sesion) actualizar();
+});
+if (document.hidden) suspendida = true;
+else actualizar();

@@ -1,15 +1,12 @@
 // Posición y precisión en metros según el navegador. El radio es el de la zona,
 // no un margen adicional para compensar la señal de los interiores.
-export const radios = [25, 50, 100, 200];
-export const claveZona = 'prueba-geo-circulo-zona-1';
-
 export function puntoValido(p) {
   return (
     !!p && Number.isFinite(p.lat) && Number.isFinite(p.lon) && Math.abs(p.lat) <= 90 && Math.abs(p.lon) <= 180
   );
 }
 export function zonaValida(z) {
-  return puntoValido(z) && radios.includes(z.radio);
+  return puntoValido(z) && Number.isInteger(z.radio) && z.radio >= 1 && z.radio <= 10000;
 }
 export function numero(entrada) {
   const valor = entrada.trim().replace('−', '-').replace(',', '.');

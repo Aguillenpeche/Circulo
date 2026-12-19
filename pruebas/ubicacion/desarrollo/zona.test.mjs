@@ -18,7 +18,15 @@ test('Dentro, fuera y precisión que se solapa con el borde', () => {
 test('Coordenadas decimales y límites', () => {
   assert.equal(numero(' −1,234 '), -1.234);
   for (const mal of ['', ' ', '0x1', '12,2,3', '5 grados']) assert.ok(Number.isNaN(numero(mal)));
-  for (const mal of [{ lat: 91 }, { lon: 181 }, { lat: NaN }, { radio: 10000 }, { radio: '50' }])
+  for (const mal of [
+    { lat: 91 },
+    { lon: 181 },
+    { lat: NaN },
+    { radio: 10001 },
+    { radio: 0 },
+    { radio: 1.5 },
+    { radio: '50' },
+  ])
     assert.ok(!zonaValida({ ...centro, ...mal }));
 });
 test('Descartar lecturas inválidas y antiguas', () => {

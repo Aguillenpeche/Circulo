@@ -1,15 +1,31 @@
-// El instalador solo se invoca tras la primera entrada. La apertura sin red
-// sigue exigiendo una posición nueva. La caché no guarda una autorización.
+// La caché solo guarda el programa. Nunca guarda la configuración ni una admisión.
 const base = self.registration.scope
 const prefijo = 'circulo-ubicacion:' + base + ':'
-const nombre = prefijo + 'ae4e86e82081e82c'
-const archivos = ["index.html","zona.css","acceso.js","zona.js","manifest.webmanifest","simbolo.svg","icono-180.png","icono-192.png","icono-512.png","app/circulo.js","app/manrope.woff2","app/signos.woff","app/style.css"].map(r => new URL(r, base).href)
+const nombre = prefijo + 'bb595b88ab53cd0f'
+const archivos = ["index.html","zona.css","acceso.js","configuracion.js","zona.js","manifest.webmanifest","simbolo.svg","icono-180.png","icono-192.png","icono-512.png","app/circulo.js","app/manrope.woff2","app/signos.woff","app/style.css"].map(r => new URL(r, base).href)
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(nombre).then(c => c.addAll(archivos.map(url => new Request(url, {cache:'reload'})))))
+  e.waitUntil((async () => {
+    const cache = await caches.open(nombre)
+    await cache.addAll(archivos.map(url => new Request(url, {cache:'reload'})))
+    await self.skipWaiting()
+  })())
 })
 self.addEventListener('activate', e => e.waitUntil((async () => {
-  for (const n of await caches.keys()) if (n.startsWith(prefijo) && n !== nombre) await caches.delete(n)
+  const anteriores = (await caches.keys()).filter(n => n.startsWith(prefijo) && n !== nombre)
+  // Sustituir solo las ventanas del piloto que todavía permiten fijar un punto local.
+  const migrar = anteriores.includes(prefijo + 'ae4e86e82081e82c')
   await self.clients.claim()
+  if(migrar){
+    const paginas = await self.clients.matchAll({type:'window'})
+    for(const cliente of paginas){
+      const url = new URL(cliente.url)
+      url.search=''
+      url.hash=''
+      // La nueva navegación depende de que termine activate. No esperarla dentro de waitUntil.
+      if(url.href===base || url.href===base+'index.html') void cliente.navigate(cliente.url).catch(()=>{})
+    }
+  }
+  for(const n of anteriores) await caches.delete(n)
 })()))
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || !e.request.url.startsWith(base)) return

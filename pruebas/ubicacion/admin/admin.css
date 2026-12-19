@@ -1,0 +1,285 @@
+.barra {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  background: var(--bg);
+}
+.admin {
+  margin: 0 auto;
+  width: min(510px, 100% - 2 * max(16px, env(safe-area-inset-left), env(safe-area-inset-right)));
+  padding: 22px 0 15px;
+}
+.admin a,
+.admin button {
+  font-weight: 750;
+  color: var(--azul);
+  text-decoration: none;
+  font-size: 16px;
+  cursor: pointer;
+}
+.admin button {
+  background: none;
+  border: 0;
+}
+.admin button:active,
+.admin a:active {
+  transform: scale(0.982);
+}
+.cab,
+.fila,
+.medida {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.cab a {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 44px;
+  font-size: 15px;
+}
+#titulo {
+  font-size: clamp(22px, 6.6vw, 30px);
+}
+#formulario,
+#revision,
+#exito {
+  margin: 15px 0 0;
+}
+.admin section,
+#directo {
+  background: var(--lienzo);
+  border: 1px solid var(--line);
+  border-radius: 19px;
+  padding: 17px;
+  margin: 0 0 15px;
+}
+.admin h2,
+.fila[for='activa'] {
+  font-size: 18px;
+  line-height: 1.28;
+  letter-spacing: -0.02em;
+  font-weight: 780;
+  margin: 0;
+}
+.admin p {
+  margin: 8px 0 0;
+  font-size: 15px;
+  line-height: 1.43;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+#activa {
+  appearance: none;
+  flex: none;
+  width: 51px;
+  height: 31px;
+  border: 0;
+  border-radius: 20px;
+  position: relative;
+  background: #758092;
+  margin: 0;
+  cursor: pointer;
+  transition: background 0.22s;
+}
+#activa:checked {
+  background: var(--azul);
+}
+#activa::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  border-radius: 50%;
+  width: 25px;
+  height: 25px;
+  background: #fff;
+  box-shadow: 0 1px 3px #16213444;
+  transition: transform 0.19s;
+}
+#activa:checked::after {
+  transform: translateX(20px);
+  background: var(--sobre-azul);
+}
+.admin input:not([type='checkbox']),
+.admin textarea {
+  font: 600 16px/1.35 var(--fu);
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  padding: 10px 12px;
+  width: 100%;
+  margin-top: 5px;
+  min-height: 46px;
+  color: var(--ink);
+  background: var(--bg);
+}
+.admin textarea {
+  font:
+    500 14px/1.52 ui-monospace,
+    monospace;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
+.leyenda {
+  display: block;
+  font-size: 16px;
+  font-weight: 740;
+}
+.campos,
+.radio {
+  margin: 14px 0 0;
+}
+.medida {
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--soft);
+}
+.medida #metros {
+  width: 63px;
+  margin: 0;
+  min-height: 42px;
+  padding: 6px 0;
+  border: none;
+  text-align: right;
+  font-size: 17px;
+}
+.admin .opciones {
+  margin-top: 11px;
+  background: var(--banda);
+  border: 1px solid var(--line);
+}
+#formulario .opciones button {
+  font-size: 15px;
+  min-height: 44px;
+  white-space: nowrap;
+  padding: 6px 1px;
+  border-radius: 11px;
+  color: var(--ink);
+}
+#formulario .opciones button[aria-pressed='true'] {
+  color: var(--sobre-azul);
+  background: var(--azul);
+}
+.admin .secundario,
+.admin .primario,
+#formulario .secundario,
+.admin .enlace {
+  width: 100%;
+  margin-top: 12px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.3;
+  text-align: center;
+  padding: 10px 12px;
+  gap: 8px;
+  border-radius: 13px;
+  font-size: 16px;
+}
+.admin .primario {
+  background: var(--azul);
+  color: var(--sobre-azul);
+  min-height: 51px;
+}
+.admin .secundario,
+#formulario .secundario {
+  background: var(--banda);
+  color: var(--azul);
+  border: 1px solid var(--line);
+}
+.admin .enlace {
+  margin: 8px 0 -7px;
+}
+.admin .pie {
+  font-size: 14px;
+  text-align: left;
+  margin: 14px 5px;
+}
+#aviso,
+.admin .fallo {
+  color: var(--red);
+}
+#carga,
+#resultado {
+  margin-top: 16px;
+  line-height: 1.4;
+  padding: 15px;
+  border-radius: 14px;
+  background: var(--banda);
+  font-weight: 640;
+}
+#descripcion,
+#confirmacion {
+  overflow-wrap: anywhere;
+}
+.admin summary {
+  cursor: pointer;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 740;
+  color: var(--azul);
+  line-height: 1.4;
+  padding: 12px 0;
+}
+#vistaJson {
+  margin: 8px 0 -9px;
+}
+#directo {
+  padding: 5px 16px;
+}
+#directo[open] {
+  padding-bottom: 17px;
+}
+#directo p {
+  margin: 0 0 12px;
+}
+.admin button:disabled {
+  opacity: 0.63;
+  cursor: progress;
+}
+@media (max-width: 360px) {
+  .admin section {
+    padding: 13px;
+  }
+  .cab a {
+    font-size: 13px;
+  }
+  .admin .secundario,
+  #formulario .secundario,
+  .admin .primario {
+    font-size: 15px;
+  }
+  .admin .opciones button {
+    font-size: 14px;
+  }
+}
+.admin summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  list-style: none;
+}
+.admin summary::-webkit-details-marker {
+  display: none;
+}
+.admin summary::after {
+  content: '';
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  transition: transform 0.16s;
+}
+.admin details[open] summary::after {
+  transform: rotate(225deg);
+}
