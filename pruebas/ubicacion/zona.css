@@ -370,3 +370,5 @@ html:not([data-restriccion='abierta']) .zona-activa .sin-zona {
 #detalle {
   overflow-wrap: anywhere;
 }
+
+.zona-activa span { overflow-wrap: anywhere; min-width: 0; }

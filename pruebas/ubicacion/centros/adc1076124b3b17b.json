@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "id": "adc1076124b3b17b",
+  "nombre": "Ubicación anterior",
+  "activo": true,
+  "latitud": 40.192348,
+  "longitud": -3.841866,
+  "radioMetros": 25
+}

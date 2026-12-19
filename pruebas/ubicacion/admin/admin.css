@@ -43,13 +43,13 @@
 #titulo {
   font-size: clamp(22px, 6.6vw, 30px);
 }
+#inicio,
 #formulario,
 #revision,
 #exito {
   margin: 15px 0 0;
 }
-.admin section,
-#directo {
+.admin section {
   background: var(--lienzo);
   border: 1px solid var(--line);
   border-radius: 19px;
@@ -57,7 +57,7 @@
   margin: 0 0 15px;
 }
 .admin h2,
-.fila[for='activa'] {
+.fila[for] {
   font-size: 18px;
   line-height: 1.28;
   letter-spacing: -0.02em;
@@ -71,7 +71,7 @@
   color: var(--soft);
   text-wrap: pretty;
 }
-#activa {
+.admin input[role='switch'] {
   appearance: none;
   flex: none;
   width: 51px;
@@ -84,10 +84,10 @@
   cursor: pointer;
   transition: background 0.22s;
 }
-#activa:checked {
+.admin input[role='switch']:checked {
   background: var(--azul);
 }
-#activa::after {
+.admin input[role='switch']::after {
   content: '';
   position: absolute;
   top: 3px;
@@ -99,7 +99,7 @@
   box-shadow: 0 1px 3px #16213444;
   transition: transform 0.19s;
 }
-#activa:checked::after {
+.admin input[role='switch']:checked::after {
   transform: translateX(20px);
   background: var(--sobre-azul);
 }
@@ -230,15 +230,6 @@
 #vistaJson {
   margin: 8px 0 -9px;
 }
-#directo {
-  padding: 5px 16px;
-}
-#directo[open] {
-  padding-bottom: 17px;
-}
-#directo p {
-  margin: 0 0 12px;
-}
 .admin button:disabled {
   opacity: 0.63;
   cursor: progress;
@@ -282,4 +273,149 @@
 }
 .admin details[open] summary::after {
   transform: rotate(225deg);
+}
+
+.admin [hidden] {
+  display: none !important;
+}
+.admin .rotulo {
+  margin: 24px 2px 10px;
+}
+#total {
+  font-size: 14px;
+  font-weight: 740;
+  color: var(--soft);
+  flex: none;
+}
+#lista {
+  border-radius: 18px;
+  margin-top: 15px;
+  border: 1px solid var(--line);
+  overflow: hidden;
+}
+#lista:empty {
+  display: none;
+}
+#lista > div + div {
+  border-top: 1px solid var(--line);
+}
+#lista button {
+  text-align: left;
+  color: var(--ink);
+  width: 100%;
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr) 15px;
+  gap: 11px;
+  align-items: center;
+  min-height: 76px;
+  padding: 13px 15px;
+  font-weight: 760;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+#lista small {
+  display: block;
+  font-size: 14px;
+  font-weight: 660;
+  color: var(--soft);
+  margin-top: 4px;
+}
+#lista .disponible small {
+  color: var(--azul);
+}
+#lista button::after {
+  content: '';
+  display: block;
+  width: 8px;
+  height: 8px;
+  margin-left: 2px;
+  border-top: 2px solid var(--soft);
+  border-right: 2px solid var(--soft);
+  transform: rotate(45deg);
+}
+.medallon {
+  color: var(--soft);
+  background: var(--banda);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  height: 38px;
+}
+.disponible .medallon {
+  color: var(--azul);
+  background: var(--tint);
+}
+#filtro {
+  display: block;
+  font-size: 15px;
+  font-weight: 720;
+  margin-top: 17px;
+}
+#filtro input {
+  appearance: none;
+}
+.admin .fila.estadoCentro {
+  border-top: 1px solid var(--line);
+  margin-top: 15px;
+  padding-top: 14px;
+}
+#estado,
+#archivo,
+#descripcion,
+.zona-activa {
+  overflow-wrap: anywhere;
+}
+#archivo {
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+#efecto {
+  font-weight: 690;
+  color: var(--ink);
+}
+#formulario .enlace {
+  margin-bottom: 0;
+}
+.admin #aviso {
+  margin: 12px 0;
+}
+#editor {
+  line-height: 1.35;
+}
+#editor[aria-disabled='true'] {
+  opacity: 0.55;
+}
+@media (prefers-reduced-motion: no-preference) {
+  #inicio,
+  #formulario,
+  #revision,
+  #exito {
+    animation: mostrarCentros 0.19s ease-out;
+  }
+  .admin button,
+  .admin a {
+    transition:
+      transform 0.15s,
+      background-color 0.15s;
+  }
+  #lista button:active {
+    background: var(--banda);
+  }
+}
+@keyframes mostrarCentros {
+  from {
+    opacity: 0.4;
+    transform: translateY(3px);
+  }
+}
+
+.admin #efecto.fallo {
+  color: var(--red);
+}
+#nombre {
+  display: block;
+}
+#archivo {
+  user-select: text;
+  -webkit-user-select: text;
 }

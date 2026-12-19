@@ -1,8 +1,4 @@
 {
-  "version": 1,
-  "activa": true,
-  "nombre": "",
-  "latitud": 40.192348,
-  "longitud": -3.841866,
-  "radioMetros": 25
+  "version": 2,
+  "activa": true
 }

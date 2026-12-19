@@ -1,5 +1,6 @@
-import { posicion, comprobar } from './zona.js';
-import { centro, leerConfiguracion, serializar } from './configuracion.js';
+import { posicion } from './zona.js';
+import { comprobarCentros } from './centros.js';
+import { leerConfiguracion } from './directorio.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('root'),
@@ -10,7 +11,6 @@ const titulo = 'Círculo de estudios · Prueba de ubicación';
 const metros = (n) => Math.ceil(n) + ' m';
 let sesion = null,
   config = null,
-  zona = null,
   generacion = 0,
   renovarConfig = 0;
 let reanudar = false,
@@ -42,6 +42,7 @@ function botones(texto, espera = false) {
 function detener() {
   const s = sesion;
   sesion = null;
+  delete document.documentElement.dataset.centro;
   if (!s) return;
   clearTimeout(s.plazo);
   clearTimeout(s.renovar);
@@ -66,29 +67,28 @@ function invalidar() {
   cubrir();
 }
 function mostrarEntrada() {
-  const destino = config?.nombre ? 'de ' + config.nombre : 'del centro';
   if (!config) {
     mensaje(
       'red',
       'No se puede comprobar el acceso',
-      'Necesitas conexión para consultar la zona. Comprueba la red y vuelve a intentarlo.',
+      'Necesitas conexión para consultar los centros. Comprueba la red y vuelve a intentarlo.',
     );
     botones('Volver a intentar');
   } else if (!config.activa) {
     mensaje('libre', 'Círculo de estudios', 'La restricción por ubicación está desactivada.');
     botones('Entrar en el Círculo');
-  } else if (!zona) {
+  } else if (!config.centros.length) {
     mensaje(
       'pendiente',
-      'Centro pendiente de configurar',
-      'El acceso está bloqueado hasta que el administrador publique la ubicación del centro.',
+      'Sin centros activos',
+      'El administrador debe activar al menos un centro para que puedas entrar.',
     );
     botones('Volver a comprobar');
   } else {
     mensaje(
       'cerrado',
       'Acceso al Círculo',
-      'Para entrar tienes que estar a un máximo de ' + metros(zona.radio) + ' ' + destino + '.',
+      'Puedes entrar desde cualquiera de los centros activos. El móvil reconocerá el centro automáticamente.',
     );
     botones('Comprobar ubicación');
   }
@@ -99,15 +99,15 @@ function cerrar(estado = '', lectura = null) {
   mostrarEntrada();
   const datos =
     lectura && Number.isFinite(lectura.distancia)
-      ? 'Distancia aprox. ' + metros(lectura.distancia) + ' · Precisión ±' + metros(lectura.precision)
+      ? 'Distancia aprox. ' +
+        metros(lectura.distancia) +
+        ' · Radio ' +
+        metros(lectura.centro.radioMetros) +
+        ' · Precisión ±' +
+        metros(lectura.precision)
       : '';
   const errores = {
-    fuera: [
-      'Estás fuera de la zona',
-      'Solo puedes entrar a ' +
-        (zona ? metros(zona.radio) : '') +
-        ' o menos del centro. Acércate y vuelve a intentarlo.',
-    ],
+    fuera: ['Estás fuera de la zona', 'Acércate a uno de los centros activos y vuelve a intentarlo.'],
     imprecisa: [
       'Falta precisión',
       'No podemos confirmar que estás dentro. Activa la ubicación precisa o acércate a una ventana y vuelve a intentarlo.',
@@ -128,7 +128,7 @@ function cerrar(estado = '', lectura = null) {
     ],
     formato: [
       'Configuración no válida',
-      'El administrador debe revisar la zona publicada. El acceso sigue bloqueado.',
+      'El administrador debe revisar los centros publicados. El acceso sigue bloqueado.',
     ],
   };
   if (errores[estado]) {
@@ -189,8 +189,7 @@ function recibir(s, lectura) {
   if (!p) return cerrar('error');
   if (p.fecha < s.ultima) return;
   s.recuperando = false;
-  const centro = zona;
-  const resultado = comprobar(centro, p);
+  const resultado = comprobarCentros(config.centros, p);
   if (resultado.estado !== 'dentro') {
     // Una primera medida en interiores puede ser muy aproximada. No mostramos
     // el guion mientras el dispositivo intenta dar una medida más precisa.
@@ -200,12 +199,15 @@ function recibir(s, lectura) {
         'imprecisa',
         'Afinando la ubicación',
         'La primera lectura es imprecisa. Esperamos unos segundos para comprobar si estás dentro.',
-        'Precisión ±' + metros(p.precision) + ' · Radio ' + metros(centro.radio),
+        'Precisión ±' + metros(p.precision) + ' · Radio ' + metros(resultado.centro.radioMetros),
       );
       return;
     }
     return cerrar(resultado.estado, resultado);
   }
+  document.documentElement.dataset.centro = resultado.centro.nombre;
+  const actual = document.querySelector('.zona-activa .con-zona');
+  if (actual) actual.textContent = resultado.centro.nombre;
   s.ultima = p.fecha;
   clearTimeout(s.plazo);
   clearTimeout(s.renovar);
@@ -236,7 +238,7 @@ function recibir(s, lectura) {
 function comprobarAhora() {
   detener();
   if (document.hidden || !config) return;
-  if (config.activa && !zona) return cerrar();
+  if (config.activa && !config.centros.length) return cerrar();
   const s = { ultima: 0 };
   sesion = s;
   if (!config.activa) return abrir(s);
@@ -265,33 +267,34 @@ function comprobarAhora() {
 // en primer plano para que una sesión abierta no mantenga una zona retirada.
 async function actualizar({ entrar = false, periodica = false } = {}) {
   if (document.hidden) return;
+  const estadoPrevio = acceso.dataset.estado;
   if (!periodica) {
     invalidar();
     reanudar = false;
-    mensaje('consulta', 'Acceso al Círculo', 'Consultando la configuración del centro…');
+    mensaje('consulta', 'Acceso al Círculo', 'Consultando los centros…');
     botones('Consultando…', true);
   }
   const turno = ++generacion;
   let actual;
   try {
-    actual = await leerConfiguracion();
+    const renovar = entrar && ['fuera', 'pendiente'].includes(estadoPrevio);
+    actual = await leerConfiguracion({ renovar });
   } catch (error) {
     if (turno !== generacion || document.hidden) return;
-    config = zona = null;
+    config = null;
     return cerrar(error.message === 'formato' ? 'formato' : 'red');
   }
   if (turno !== generacion || document.hidden) return;
-  const igual = config && serializar(config) === serializar(actual);
+  const igual = config && JSON.stringify(config) === JSON.stringify(actual);
   renovarConfig = setTimeout(() => actualizar({ periodica: true }), 60000);
   if (periodica && igual) return;
   const estabaDentro = !app.hidden;
   detener();
   cubrir();
   config = actual;
-  zona = centro(config);
   document.documentElement.dataset.restriccion = config.activa ? 'activa' : 'abierta';
   mostrarEntrada();
-  if (config.activa && !zona) return;
+  if (config.activa && !config.centros.length) return;
   if (entrar || (!bloqueada && (!config.activa || estabaDentro))) return comprobarAhora();
   // No forzar el diálogo de localización al abrir un enlace por primera vez.
   if (!bloqueada && navigator.permissions?.query) {
@@ -331,7 +334,7 @@ document.addEventListener('visibilitychange', () => (document.hidden ? suspender
 window.addEventListener('pagehide', suspender);
 window.addEventListener('pageshow', volver);
 window.addEventListener('offline', () => {
-  config = zona = null;
+  config = null;
   cerrar('red');
 });
 window.addEventListener('online', () => {
