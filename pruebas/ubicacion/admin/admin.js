@@ -1,12 +1,14 @@
 import { posicion, numero } from '../zona.js';
-import { validarCentro, serializarCentro, nuevoId, fichero } from '../centros.js';
-import { leerConfiguracion, leerAjustes, leerCentro, serializar } from '../directorio.js';
-import { editorGitHub, verificarOriginal, revisarBorrado } from './github.js?v=5';
+import { validarCentro, serializarCentro, nuevoId } from '../centros.js';
+import { leerConfiguracion, validar } from '../directorio.js';
+import { prepararCambio, describir } from './cambios.js';
+import { guardarCambio, leerAdministracion, validarPermiso } from './github.js?v=6';
+import { guardarPermiso, conPermiso, olvidarPermiso } from './permiso.js';
 
 const $ = (id) => document.getElementById(id);
 const radios = [...document.querySelectorAll('[data-radio]')];
 const editar = $('formulario');
-const revision = $('revision');
+const permiso = $('permiso');
 const normal = (texto) =>
   texto
     .normalize('NFD')
@@ -19,8 +21,10 @@ let general,
   idFormulario,
   lectura = 0,
   operacion = 0,
-  espera,
-  fin = 0,
+  conectado = false,
+  guardadoLocal = false,
+  guardando = false,
+  volverA = 'inicio',
   gps = null;
 if (window.top !== window.self) {
   document.body.textContent = 'Abre Administración en una ventana independiente.';
@@ -35,14 +39,11 @@ function decir(id, texto = '', fallo = false) {
 }
 function pagina(id, titulo) {
   ++operacion;
-  clearTimeout(espera);
-  fin = 0;
   detenerGPS();
-  if (id !== 'revision') {
-    $('editor').removeAttribute('href');
-    $('json').value = '';
-  }
-  for (const elem of ['inicio', 'formulario', 'revision', 'exito']) $(elem).hidden = elem !== id;
+  $('credencial').value = '';
+  $('recargar').hidden = $('ajustarAcceso').hidden = true;
+  decir('carga');
+  for (const elem of ['inicio', 'formulario', 'revision', 'permiso']) $(elem).hidden = elem !== id;
   $('titulo').textContent = titulo;
   window.scrollTo(0, 0);
   $('titulo').focus({ preventScroll: true });
@@ -89,9 +90,15 @@ function lista() {
         : 'Añade el primer centro para configurar el acceso.',
   );
 }
-function inicio() {
+function inicio(mensaje = '', fallo = false) {
   pagina('inicio', 'Administración');
+  cambio = null;
+  general.centros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
   $('activa').checked = general.activa;
+  $('estadoPermiso').textContent = conectado ? 'Conectado en este dispositivo' : 'Pendiente de configurar';
+  $('estadoPermiso').classList.toggle('activo', conectado);
+  $('gestionar').textContent = conectado ? 'Gestionar' : 'Configurar';
+  decir('avisoGuardado', mensaje, fallo);
   const n = general.centros.filter((c) => c.activo).length;
   decir(
     'actual',
@@ -107,40 +114,57 @@ function inicio() {
   $('buscar').value = '';
   lista();
 }
+function explicar(e) {
+  const errores = {
+    formato: 'Hay una ficha con un formato incorrecto. Revisa sus datos.',
+    ausente: 'No se ha encontrado la configuración de los centros.',
+    conflicto: 'Esta ficha ha cambiado en otro dispositivo. Actualiza la lista antes de volver a editarla.',
+    permiso: 'El token ha caducado o no es válido. Introduce otro para continuar.',
+    escritura: 'Revisa que el token tenga acceso a Circulo y permiso de escritura en Contents.',
+    limite: 'Se ha alcanzado el límite de consultas. Espera unos minutos y vuelve a intentarlo.',
+    almacen: 'No se pudo acceder al almacenamiento de este navegador. Comprueba los permisos del sitio.',
+    incierto: 'No se pudo confirmar el cambio. Actualiza la lista antes de repetirlo.',
+    red: 'No se pudo conectar. Comprueba la conexión e inténtalo de nuevo.',
+    'sin-cambios': 'No hay cambios que guardar.',
+  };
+  return errores[e?.message] || 'No se pudo completar la operación. Inténtalo otra vez.';
+}
+
 async function cargar() {
+  if (guardando) return;
   pagina('', 'Administración');
   const op = operacion;
-  $('recargar').hidden = true;
   decir('carga', 'Consultando los centros…');
   try {
-    const datos = await leerConfiguracion({ admin: true });
+    let aviso = '';
+    try {
+      general = await conPermiso(leerAdministracion);
+      guardadoLocal = conectado = true;
+    } catch (e) {
+      conectado = false;
+      guardadoLocal = e.message !== 'pendiente';
+      if (e.message !== 'pendiente') aviso = explicar(e);
+      general = await leerConfiguracion({ admin: true });
+    }
     if (op !== operacion) return;
-    general = datos;
-    general.centros.sort((a, b) => a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' }));
     decir('carga');
-    inicio();
+    inicio(aviso, !!aviso);
   } catch (e) {
     if (op !== operacion) return;
-    decir(
-      'carga',
-      e.message === 'formato'
-        ? 'Revisa el formato de los archivos de los centros en GitHub.'
-        : e.message === 'ausente'
-          ? 'GitHub todavía no ha publicado todos los archivos. Vuelve a consultarlos en unos instantes.'
-          : 'No se han podido consultar los centros. Comprueba la conexión y vuelve a intentarlo.',
-      true,
-    );
-    $('recargar').hidden = false;
+    decir('carga', explicar(e), true);
+    $('recargar').hidden = $('ajustarAcceso').hidden = false;
   }
 }
 $('buscar').oninput = lista;
-$('actualizar').onclick = $('recargar').onclick = $('otra').onclick = cargar;
+$('actualizar').onclick = $('recargar').onclick = cargar;
 $('nuevo').onclick = () => ficha(null);
-$('cancelar').onclick = inicio;
+$('cancelar').onclick = () => inicio();
+$('gestionar').onclick = () => configurar('inicio');
+$('ajustarAcceso').onclick = () => configurar('carga');
 $('activa').onchange = () => {
   const ajuste = { version: 2, activa: $('activa').checked };
   $('activa').checked = general.activa;
-  revisar(ajuste, general);
+  revisar(ajuste, validar(general));
 };
 function ficha(c) {
   original = c;
@@ -267,180 +291,138 @@ editar.onsubmit = (e) => {
     return decir('aviso', 'Usa tu ubicación actual o comprueba la latitud y la longitud.', true);
   }
   if (original && serializarCentro(original) === serializarCentro(c))
-    return decir('aviso', 'No hay cambios que publicar.');
+    return decir('aviso', 'No hay cambios que guardar.');
   revisar(c, original);
 };
 function revisar(dato, previo, borrar = false) {
+  if (guardando) return;
   const id = dato.id ?? null;
-  if (borrar && (!id || previo?.id !== id)) return;
-  const alta = !previo;
-  const convertir = id === null ? serializar : serializarCentro;
-  const texto = borrar ? '' : convertir(dato);
+  const accion = borrar ? 'borrar' : id === null ? 'acceso' : previo ? 'editar' : 'alta';
+  cambio = { accion, id, antes: previo, despues: borrar ? null : dato };
   const n = general.centros.filter((c) => c.activo && c.id !== id).length;
-  cambio = { id, dato, alta, borrar, convertir, texto, previo: previo ? convertir(previo) : null };
-  pagina('revision', borrar ? 'Borrar centro' : 'Revisar cambios');
-  const op = operacion;
-  $('estado').textContent = id
-    ? dato.nombre
-    : dato.activa
-      ? 'Restringir por ubicación'
-      : 'Permitir el acceso libre';
-  $('descripcion').textContent = id
-    ? (dato.activo ? 'Activo' : 'Inactivo') +
-      ' · ' +
-      dato.radioMetros +
-      ' m · ' +
-      dato.latitud +
-      ', ' +
-      dato.longitud
-    : dato.activa
-      ? 'Solo se podrá entrar desde los centros activos.'
-      : 'Se podrá entrar desde cualquier lugar sin consultar la ubicación.';
   const bloqueado = id ? general.activa && (borrar || !dato.activo) && !n : dato.activa && !n;
-  decir(
-    'efecto',
-    bloqueado
-      ? 'No quedará ningún centro activo. La entrada quedará bloqueada.'
-      : borrar
-        ? 'Se quitará este centro de la lista. Si quieres conservar la ficha, puedes desactivarlo desde Editar.'
-        : id
-          ? 'El nombre, las coordenadas y el radio serán públicos en GitHub.' +
-            (!general.activa ? ' La restricción general seguirá apagada.' : '')
-          : 'Las fichas y los radios se mantendrán.',
-    bloqueado,
-  );
-  $('editar').textContent = borrar ? 'Cancelar borrado' : id ? 'Volver a editar' : 'Cancelar';
-  $('vistaJson').hidden = borrar;
-  $('editor').classList.toggle('peligro', borrar);
-  $('archivo').textContent = 'pruebas/ubicacion/' + (id ? fichero(id) : 'ubicacion.json');
-  $('json').value = texto;
-  $('vistaJson').open = false;
-  decir('copiado');
-  decir('resultado');
-  $('pasos').textContent = borrar
-    ? 'Revisa que sea la ficha de este centro y confirma el borrado en GitHub. Hasta entonces se mantendrá en la lista.'
-    : alta
-      ? 'Revisa el nombre del archivo y los datos en GitHub. Confirma los cambios en la rama main. Si el editor aparece vacío, pega el contenido copiado.'
-      : 'En GitHub, selecciona todo el contenido del archivo y pega el nuevo. Revisa los datos y confirma los cambios en la rama main.';
-  const enlace = $('editor');
-  enlace.removeAttribute('href');
-  enlace.textContent = 'Comprobando la versión…';
-  enlace.setAttribute('aria-disabled', 'true');
-  function permitir() {
-    if (operacion !== op) return;
-    enlace.textContent = borrar ? 'Revisar borrado en GitHub' : alta ? 'Crear archivo en GitHub' : 'Copiar y abrir GitHub';
-    enlace.href = borrar ? revisarBorrado(id) : alta ? '#crear' : editorGitHub(id, false);
-    enlace.removeAttribute('aria-disabled');
-  }
-  if (alta) return permitir();
-  verificarOriginal(id, cambio.previo, convertir)
-    .then(permitir)
-    .catch((e) => {
-      if (operacion !== op) return;
-      enlace.textContent = 'Edición pendiente';
-      decir(
-        'resultado',
-        e.message === 'conflicto'
-          ? 'El archivo ha cambiado en GitHub. Vuelve a los centros y carga la última versión.'
-          : 'No se pudo comprobar el archivo. Vuelve a los centros y actualiza la lista.',
-        true,
-      );
-    });
+  // Los cambios corrientes se guardan desde la ficha. Las bajas y los cambios
+  // que afectan a todo el grupo se confirman antes de enviar nada.
+  if (!borrar && id && !bloqueado) return guardar('formulario');
+  const resumen = prepararCambio(cambio);
+  pagina('revision', borrar ? 'Borrar centro' : 'Confirmar cambio');
+  $('estado').textContent = id ? dato.nombre : resumen.etiqueta;
+  $('descripcion').textContent = id && borrar
+    ? 'Se eliminará la ficha de este centro.'
+    : describir(resumen).join('\n');
+  decir('efecto', bloqueado ? 'No quedará ningún centro activo. La entrada quedará bloqueada.'
+    : borrar ? 'Puedes desactivar el centro desde Editar si quieres conservar su ficha.'
+    : dato.activa ? 'Se comprobará la ubicación para entrar.' : 'Se podrá entrar sin comprobar la ubicación.',
+    bloqueado);
+  $('confirmar').textContent = borrar ? 'Borrar centro' : 'Guardar';
+  $('confirmar').classList.toggle('peligro', borrar);
+  decir('errorRevision');
 }
-$('editar').onclick = () => {
-  if (!cambio.id || cambio.borrar) return inicio();
-  pagina('formulario', original ? 'Editar centro' : 'Añadir centro');
-  actualizarPanel();
-};
-$('descartar').onclick = cargar;
-async function copiar() {
-  const texto = cambio.texto;
-  try {
-    await navigator.clipboard.writeText(texto);
-    if (cambio.texto === texto) decir('copiado', 'Contenido copiado.');
-  } catch {
-    if (cambio.texto !== texto) return;
-    $('vistaJson').open = true;
-    $('json').select();
-    decir('copiado', 'Copia el texto seleccionado para pegarlo en GitHub.', true);
-  }
+function volver(destino) {
+  if (destino === 'inicio') return inicio();
+  if (destino === 'carga') return cargar();
+  pagina(destino, destino === 'revision'
+    ? cambio.accion === 'borrar' ? 'Borrar centro' : 'Confirmar cambio'
+    : original ? 'Editar centro' : 'Añadir centro');
+  if (destino === 'formulario') actualizarPanel();
 }
-$('copiar').onclick = copiar;
-$('editor').onclick = (e) => {
-  if (revision.hidden || $('editor').hasAttribute('aria-disabled')) return e.preventDefault();
-  const { id, alta, texto, borrar } = cambio;
-  // No construir la URL con los datos del alta hasta que se pulse el botón.
-  $('editor').href = borrar ? revisarBorrado(id) : editorGitHub(id, alta, texto);
-  if (alta)
-    setTimeout(() => {
-      $('editor').href = '#crear';
-    }, 0);
-  if (!borrar) copiar();
-  fin = Date.now() + 180000;
-  decir('resultado', 'Al volver comprobaremos si se ha publicado el cambio.');
-  clearTimeout(espera);
-  espera = setTimeout(verificar, 6000);
-};
-let turno = 0;
-async function verificar() {
-  if (revision.hidden || document.hidden) return;
-  clearTimeout(espera);
-  const solicitud = ++turno;
-  const actual = cambio;
-  decir('resultado', 'Comprobando la publicación…');
-  let dato, retirado = false;
+$('confirmar').onclick = () => guardar('revision');
+$('descartar').onclick = () => volver(cambio.accion === 'editar' ? 'formulario' : 'inicio');
+
+function configurar(origen, aviso = '') {
+  volverA = origen;
+  pagina('permiso', 'Acceso');
+  const pendiente = origen === 'formulario' || origen === 'revision';
+  $('tituloPermiso').textContent = conectado ? 'Cambiar token' : 'Conectar con GitHub';
+  $('enlazar').textContent = pendiente
+    ? cambio.accion === 'borrar' ? 'Conectar y borrar centro' : 'Conectar y guardar'
+    : 'Guardar acceso';
+  $('enlazar').classList.toggle('peligro', pendiente && cambio.accion === 'borrar');
+  $('olvidar').hidden = pendiente || !guardadoLocal;
+  decir('errorPermiso', aviso, !!aviso);
+}
+$('volver').onclick = () => volver(volverA);
+
+function ocupar(id, texto) {
+  guardando = true;
+  const boton = $(id);
+  const contenido = boton.textContent;
+  boton.textContent = texto;
+  const pagina = boton.closest('form, #revision');
+  const controles = [...pagina.querySelectorAll('button:enabled,input:enabled')];
+  pagina.setAttribute('aria-busy', 'true');
+  for (const control of controles) control.disabled = true;
+  return () => {
+    guardando = false;
+    pagina.removeAttribute('aria-busy');
+    for (const control of controles) control.disabled = false;
+    boton.textContent = contenido;
+  };
+}
+
+permiso.onsubmit = async (e) => {
+  e.preventDefault();
+  if (guardando) return;
+  const valor = $('credencial').value.trim();
+  if (!valor || /\s/.test(valor)) return decir('errorPermiso', 'Introduce el token de GitHub.', true);
+  $('credencial').value = '';
+  decir('errorPermiso');
+  const terminar = ocupar('enlazar', 'Comprobando…');
   try {
-    dato = actual.id ? await leerCentro(actual.id) : await leerAjustes();
+    await validarPermiso(valor);
+    const datos = ['inicio', 'carga'].includes(volverA) ? await leerAdministracion(valor) : null;
+    await guardarPermiso(valor);
+    guardadoLocal = conectado = true;
+    if (datos) general = datos;
   } catch (e) {
-    // Un error de red no confirma un borrado. Comprobar la ausencia en la web
-    // publicada y en el directorio actual, sin reutilizar la lista guardada.
-    if (actual.borrar && e.message === 'ausente' && actual === cambio && !revision.hidden) {
-      try {
-        const lista = await leerConfiguracion({ admin: true });
-        retirado = !lista.centros.some((c) => c.id === actual.id);
-      } catch {}
+    decir('errorPermiso', explicar(e), true);
+    return;
+  } finally { terminar(); }
+  if (['inicio', 'carga'].includes(volverA)) return inicio('Acceso guardado en este dispositivo.');
+  volver(volverA);
+  await guardar(volverA);
+};
+$('olvidar').onclick = async () => {
+  if (guardando) return;
+  const terminar = ocupar('olvidar', 'Quitando acceso…');
+  try {
+    await olvidarPermiso();
+    guardadoLocal = conectado = false;
+  } catch (e) {
+    decir('errorPermiso', explicar(e), true);
+    return;
+  } finally { terminar(); }
+  if (volverA === 'carga') return cargar();
+  inicio('Acceso eliminado de este dispositivo. Las fichas siguen guardadas.');
+};
+
+async function guardar(origen) {
+  if (guardando) return;
+  if (!conectado) return configurar(origen);
+  const aviso = origen === 'formulario' ? 'aviso' : 'errorRevision';
+  decir(aviso);
+  const terminar = ocupar(origen === 'formulario' ? 'revisar' : 'confirmar',
+    cambio.accion === 'borrar' ? 'Borrando…' : 'Guardando…');
+  try {
+    const guardado = await conPermiso((valor) => guardarCambio(valor, cambio));
+    if (guardado.id === null) general.activa = guardado.despues.activa;
+    else {
+      general.centros = general.centros.filter((c) => c.id !== guardado.id);
+      if (guardado.despues) general.centros.push(guardado.despues);
     }
-  }
-  if (solicitud !== turno || revision.hidden || actual !== cambio) return;
-  if (retirado) {
-    pagina('exito', 'Administración');
-    $('publicado').textContent = 'Centro eliminado';
-    $('confirmacion').textContent = actual.dato.nombre + ' ya no figura en la lista de centros.';
-    return;
-  }
-  if (dato && actual.convertir(dato) === actual.texto) {
-    pagina('exito', 'Administración');
-    $('publicado').textContent = 'Cambios publicados';
-    $('confirmacion').textContent = actual.id
-      ? dato.nombre +
-        ' · ' +
-        (dato.activo ? 'Activo' : 'Inactivo') +
-        ' · ' +
-        dato.radioMetros +
-        ' m.' +
-        (!general.activa ? ' Recuerda que la restricción general está apagada.' : '')
-      : dato.activa
-        ? 'El acceso está limitado a los centros activos.'
-        : 'Se puede entrar desde cualquier lugar.';
-    return;
-  }
-  if (dato && actual.convertir(dato) !== actual.previo) {
-    decir(
-      'resultado',
-      'El archivo publicado tiene otros datos. Vuelve a consultar los centros antes de editarlo.',
-      true,
-    );
-    return;
-  }
-  decir(
-    'resultado',
-    'El cambio aún no se ha podido confirmar. Comprueba que lo has guardado en GitHub y espera unos instantes.',
-  );
-  if (Date.now() < fin && !document.hidden) espera = setTimeout(verificar, 10000);
+    const mensaje = guardado.accion === 'borrar' ? 'Centro eliminado.'
+      : guardado.id === null ? 'Acceso actualizado.' : 'Centro guardado.';
+    inicio(mensaje + ' El cambio puede tardar unos instantes en aplicarse.');
+  } catch (e) {
+    if (['permiso', 'escritura', 'pendiente', 'almacen'].includes(e.message)) {
+      conectado = false;
+      guardadoLocal = e.message !== 'pendiente';
+      configurar(origen, e.message === 'pendiente' ? '' : explicar(e));
+    } else decir(aviso, explicar(e), true);
+  } finally { terminar(); }
 }
-$('comprobar').onclick = verificar;
-window.addEventListener('pagehide', detenerGPS);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && !revision.hidden && fin) verificar();
+window.addEventListener('pagehide', () => {
+  detenerGPS();
+  $('credencial').value = '';
 });
 cargar();

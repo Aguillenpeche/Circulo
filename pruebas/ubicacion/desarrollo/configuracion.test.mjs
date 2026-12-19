@@ -2,8 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { validar, serializar, identificar, leerConfiguracion } from '../directorio.js';
-import { validarCentro, serializarCentro, fichero } from '../centros.js';
-import { editorGitHub, verificarOriginal, revisarBorrado } from '../admin/github.js';
+import { validarCentro, fichero } from '../centros.js';
+import { prepararCambio } from '../admin/cambios.js';
 
 const a = {
   version: 1,
@@ -75,32 +75,6 @@ test('Entrada y administración leen el directorio sin permisos de escritura', a
   fallar = true;
   await assert.rejects(leerConfiguracion(), /red/);
 });
-test('El editor dirige exclusivamente a la prueba en main. No contiene credenciales', () => {
-  const base = 'https://github.com/Aguillenpeche/Circulo/';
-  const nuevo = new URL(editorGitHub(a.id, true, serializarCentro(a)));
-  assert.equal(nuevo.origin + nuevo.pathname, base + 'new/main');
-  assert.equal(nuevo.searchParams.get('filename'), dir + fichero(a.id));
-  assert.deepEqual(JSON.parse(nuevo.searchParams.get('value')), a);
-  assert.equal(editorGitHub(b.id, false), base + 'edit/main/' + dir + fichero(b.id));
-  assert.equal(editorGitHub(null, false), base + 'edit/main/' + dir + 'ubicacion.json');
-  assert.throws(() => editorGitHub('../react', false), /formato/);
-  for (const path of ['admin/index.html', 'admin/admin.js', 'admin/github.js']) {
-    assert.doesNotMatch(texto(path), /github_pat_|authorization:|bearer |type="password"|token de github/i);
-  }
-});
-test('Se detecta un cambio de versión antes de abrir el editor', async (t) => {
-  t.mock.method(globalThis, 'fetch', async (url, op) => {
-    assert.equal(op.credentials, 'omit');
-    assert.equal(op.method ?? 'GET', 'GET');
-    assert.ok(url.endsWith(dir + fichero(a.id) + '?ref=main'));
-    return Response.json(a);
-  });
-  await verificarOriginal(a.id, serializarCentro(a), serializarCentro);
-  await assert.rejects(
-    verificarOriginal(a.id, serializarCentro({ ...a, nombre: 'C' }), serializarCentro),
-    /conflicto/,
-  );
-});
 test('Solo el programa se incorpora a la caché, nunca los JSON de ubicación', () => {
   const sw = texto('sw.js');
   assert.ok(sw.includes('centros.js'));
@@ -114,10 +88,10 @@ test('Solo el programa se incorpora a la caché, nunca los JSON de ubicación', 
 });
 
 test('El borrado se revisa solo para una ficha concreta. El directorio admite cero centros', () => {
-  const ruta = 'https://github.com/Aguillenpeche/Circulo/delete/main/' + dir;
-  assert.equal(revisarBorrado(b.id), ruta + fichero(b.id));
-  for (const id of [null, '', 'ubicacion.json', '../react', a.id + '/..'])
-    assert.throws(() => revisarBorrado(id), /formato/);
+  const bajar = (id) => prepararCambio({ accion: 'borrar', id, antes: b, despues: null });
+  assert.equal(bajar(b.id).ruta, dir + fichero(b.id));
+  for (const id of [null, '', 'ubicacion.json', '../react', a.id + '/..', a.id])
+    assert.throws(() => bajar(id), /formato/);
   const conservar = { name: '.gitkeep', type: 'file', path: dir + 'centros/.gitkeep' };
   assert.deepEqual(identificar([conservar]), []);
   assert.deepEqual(identificar([conservar, archivo(b)]), [b.id]);

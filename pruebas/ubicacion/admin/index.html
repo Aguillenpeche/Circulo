@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="../app/borde-ios.css">
   <script type="module" src="../app/borde-ios.js"></script>
   <link rel="stylesheet" href="../zona.css?v=4">
-  <link rel="stylesheet" href="./admin.css?v=5">
-  <script type="module" src="./admin.js?v=5"></script>
+  <link rel="stylesheet" href="./admin.css?v=6">
+  <script type="module" src="./admin.js?v=6"></script>
 </head>
 <body>
   <div id="color-estado" aria-hidden="true"></div>
@@ -28,7 +28,9 @@
       <div role="status" id="carga">Consultando los centros…</div>
       <noscript>Activa JavaScript para gestionar los centros.</noscript>
       <button id="recargar" class="secundario" hidden>Volver a consultar</button>
+      <button id="ajustarAcceso" class="enlace" hidden>Configurar acceso de administración</button>
       <div id="inicio" hidden>
+        <p id="avisoGuardado" role="status" hidden></p>
         <section>
           <label class="fila" for="activa"><span>Restringir por ubicación</span><input id="activa" type="checkbox" role="switch"></label>
           <p id="actual"></p>
@@ -39,7 +41,11 @@
         <p id="vacio" role="status" hidden></p>
         <button class="primario" id="nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="21" height="21" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Añadir centro</button>
         <button class="enlace" id="actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>Actualizar lista</button>
-        <p class="pie">Los nombres, las coordenadas y los radios son públicos. Para modificarlos necesitas permiso de escritura.</p>
+        <div class="conexion">
+          <div><strong>Acceso de administración</strong><small id="estadoPermiso"></small></div>
+          <button type="button" class="ajustar" id="gestionar">Configurar</button>
+        </div>
+        <p class="pie">Los nombres, las coordenadas y los radios son públicos.</p>
       </div>
       <form id="formulario" hidden novalidate autocomplete="off">
         <section>
@@ -65,7 +71,7 @@
           </div>
         </section>
         <p id="aviso" role="alert" hidden></p>
-        <button id="revisar" class="principal" type="submit">Revisar cambios <span aria-hidden="true">›</span></button>
+        <button id="revisar" class="principal" type="submit">Guardar</button>
         <button type="button" class="enlace" id="cancelar">Cancelar</button>
       </form>
       <div id="revision" hidden>
@@ -73,31 +79,26 @@
           <h2 id="estado"></h2>
           <p id="descripcion"></p>
           <p id="efecto"></p>
-          <button class="enlace" id="editar">Volver a editar</button>
         </section>
-        <section id="publicar">
-          <h2>Confirmar en GitHub</h2>
-          <p id="pasos"></p>
-          <a class="primario" id="editor" target="_blank" rel="noopener noreferrer">Abrir GitHub</a>
-          <p id="copiado" role="status" hidden></p>
-          <details id="vistaJson">
-            <summary>Ver archivo</summary>
-            <p id="archivo"></p>
-            <textarea id="json" readonly aria-label="JSON para GitHub" spellcheck="false" rows="9"></textarea>
-            <button id="copiar" class="secundario">Copiar contenido</button>
-          </details>
-        </section>
-        <div id="resultado" role="status" hidden></div>
-        <button class="secundario" id="comprobar">Comprobar publicación</button>
-        <button class="enlace" id="descartar">Volver a los centros</button>
-        <p class="pie">Los cambios pueden tardar unos minutos en publicarse.</p>
+        <p id="errorRevision" role="alert" hidden></p>
+        <button type="button" class="primario" id="confirmar">Guardar</button>
+        <button type="button" class="enlace" id="descartar">Cancelar</button>
       </div>
-      <section id="exito" hidden>
-        <h2 id="publicado">Cambios publicados</h2>
-        <p id="confirmacion"></p>
-        <button class="primario" id="otra">Volver a los centros</button>
-        <a class="secundario" href="../">Abrir el Círculo</a>
-      </section>
+      <form id="permiso" autocomplete="off" novalidate hidden>
+        <section>
+          <h2 id="tituloPermiso">Conectar con GitHub</h2>
+          <p id="explicacion">Introduce el token una vez. Se guardará cifrado en este navegador para gestionar los centros.</p>
+          <label for="credencial" class="leyenda">Token de GitHub</label>
+          <input id="credencial" type="password" maxlength="512" placeholder="Introduce el token" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" aria-describedby="ayudaToken errorPermiso" required>
+          <p id="ayudaToken">Selecciona solo el repositorio <strong>Circulo</strong> y dale permiso de lectura y escritura en <strong>Contents</strong>.</p>
+          <a id="crearToken" class="crearToken" target="_blank" rel="noopener noreferrer" href="https://github.com/settings/personal-access-tokens/new?name=Centros%20de%20Circulo&amp;target_name=Aguillenpeche&amp;contents=write&amp;expires_in=none">Crear token en GitHub</a>
+        </section>
+        <p id="errorPermiso" role="alert" hidden></p>
+        <button id="enlazar" class="primario" type="submit">Guardar acceso</button>
+        <button id="volver" class="enlace" type="button">Cancelar</button>
+        <button id="olvidar" class="enlace" type="button" hidden>Quitar acceso de este dispositivo</button>
+        <p class="pie">Usa un dispositivo personal. Quien tenga acceso a este navegador podrá gestionar los centros.</p>
+      </form>
     </div>
   </div>
 </body>
