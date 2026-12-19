@@ -2,7 +2,7 @@
   "version": 1,
   "activa": true,
   "nombre": "",
-  "latitud": null,
-  "longitud": null,
+  "latitud": 40.192348,
+  "longitud": -3.841866,
   "radioMetros": 50
 }
