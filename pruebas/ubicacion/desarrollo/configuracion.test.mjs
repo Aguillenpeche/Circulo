@@ -1,7 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
-import { validar, serializar, identificar, leerConfiguracion } from '../directorio.js';
+import { validar, serializar, identificar, leerConfiguracion, sigueVigente } from '../directorio.js';
 import { validarCentro, fichero } from '../centros.js';
 import { prepararCambio } from '../admin/cambios.js';
 
@@ -58,8 +58,17 @@ test('Entrada y administración leen el directorio sin permisos de escritura', a
     assert.equal(op.method ?? 'GET', 'GET');
     assert.ok(!op.headers?.Authorization && !op.body);
     consultas.push(u);
-    if (u.hostname === 'api.github.com') return Response.json(indice);
-    if (u.pathname.endsWith('/ubicacion.json')) return Response.json({ version: 2, activa });
+    assert.ok(u.searchParams.get('v'));
+    if (u.hostname === 'api.github.com') {
+      assert.equal(u.searchParams.get('ref'), 'main');
+      if (u.pathname.endsWith('/ubicacion.json')) {
+        assert.equal(op.headers.Accept, 'application/vnd.github.raw+json');
+        return Response.json({ version: 2, activa });
+      }
+      assert.ok(u.pathname.endsWith('/centros'));
+      return Response.json(indice);
+    }
+    assert.equal(u.hostname, 'raw.githubusercontent.com');
     if (u.pathname.endsWith('/' + fichero(a.id))) return Response.json(a);
     if (u.pathname.endsWith('/' + fichero(b.id)))
       return fallar ? new Response(null, { status: 503 }) : Response.json(corrupto ? {} : b);
@@ -74,6 +83,29 @@ test('Entrada y administración leen el directorio sin permisos de escritura', a
   await assert.rejects(leerConfiguracion(), /formato/);
   fallar = true;
   await assert.rejects(leerConfiguracion(), /red/);
+});
+test('Un sondeo detecta la restricción, el cambio de radio, la desactivación y la baja sin leer Pages', async t => {
+  const urls = new Set();
+  let activa = false, ficha = a;
+  t.mock.method(globalThis, 'fetch', async (uri, op) => {
+    const url = new URL(uri);
+    assert.equal(url.hostname, 'raw.githubusercontent.com');
+    assert.equal(op.cache, 'no-store');
+    assert.ok(!op.headers?.Authorization && !op.body);
+    assert.ok(!urls.has(url.href));
+    urls.add(url.href);
+    if (url.pathname.endsWith('/ubicacion.json')) return Response.json({version: 2, activa});
+    assert.ok(url.pathname.endsWith(fichero(a.id)));
+    return ficha ? Response.json(ficha) : new Response(null, {status:404});
+  });
+  const libre = { activa: false, centros: [] }, restringido = { activa: true, centros: [a] };
+  assert.equal(await sigueVigente(libre), true);
+  activa = true;
+  assert.equal(await sigueVigente(libre), false);
+  assert.equal(await sigueVigente(restringido), true);
+  for (ficha of [{ ...a, radioMetros: 10 }, { ...a, activo: false }, null]) {
+    assert.equal(await sigueVigente(restringido), false);
+  }
 });
 test('Solo el programa se incorpora a la caché, nunca los JSON de ubicación', () => {
   const sw = texto('sw.js');

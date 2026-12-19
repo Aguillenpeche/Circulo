@@ -13,7 +13,7 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const anteriores = (await caches.keys()).filter(n => n.startsWith(prefijo) && n !== nombre)
   // Migrar las pantallas de acceso antiguas. No recargar notas ni formularios abiertos.
-  const migrar = ['ae4e86e82081e82c', 'bb595b88ab53cd0f', '2c5647e5b4b2192e'].some(id => anteriores.includes(prefijo + id))
+  const migrar = ['ae4e86e82081e82c', 'bb595b88ab53cd0f', '2c5647e5b4b2192e', 'ee892409c42f2f85'].some(id => anteriores.includes(prefijo + id))
   await self.clients.claim()
   if(migrar){
     const paginas = await self.clients.matchAll({type:'window'})

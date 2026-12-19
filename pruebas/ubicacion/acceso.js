@@ -1,6 +1,7 @@
 import { posicion } from './zona.js';
 import { comprobarCentros } from './centros.js';
-import { leerConfiguracion } from './directorio.js';
+import { leerConfiguracion, sigueVigente } from './directorio.js?v=7';
+import { escucharCambios } from './avisos.js';
 
 const $ = (id) => document.getElementById(id);
 const app = $('root'),
@@ -263,46 +264,58 @@ function comprobarAhora() {
   }
 }
 
-// Cada entrada y vuelta del segundo plano consulta el JSON. También se renueva
-// en primer plano para que una sesión abierta no mantenga una zona retirada.
-async function actualizar({ entrar = false, periodica = false } = {}) {
+// Un sondeo no debe dejar pasar una respuesta antigua tras salir, cambiar
+// de pestaña o recibir un aviso del panel. Solo hay un sondeo en curso.
+const intervalo = 4000;
+function programar(turno, transcurrido = 0) {
+  clearTimeout(renovarConfig);
+  renovarConfig = setTimeout(async () => {
+    if (turno !== generacion || document.hidden) return;
+    if (!sesion && config.activa && !config.centros.length) return actualizar();
+    const inicio = Date.now();
+    let vigente = false;
+    try { vigente = await sigueVigente(config); } catch {}
+    if (turno !== generacion || document.hidden) return;
+    if (!vigente) return revisarAcceso();
+    programar(turno, Date.now() - inicio);
+  }, sesion ? Math.max(1000, intervalo - transcurrido) : 30000);
+}
+function revisarAcceso() {
+  if (document.hidden || suspendida) return;
+  const entrar = !bloqueada && !!sesion;
+  // Ocultar antes de iniciar la lectura, incluso si la red tarda en contestar.
+  actualizar({ entrar });
+}
+async function actualizar({ entrar = false } = {}) {
   if (document.hidden) return;
-  const estadoPrevio = acceso.dataset.estado;
-  if (!periodica) {
-    invalidar();
-    reanudar = false;
-    mensaje('consulta', 'Acceso al Círculo', 'Consultando los centros…');
-    botones('Consultando…', true);
-  }
-  const turno = ++generacion;
+  invalidar();
+  reanudar = false;
+  mensaje('consulta', 'Acceso al Círculo', 'Comprobando el acceso…');
+  botones('Comprobando…', true);
+  const turno = generacion;
   let actual;
   try {
-    const renovar = entrar && ['fuera', 'pendiente'].includes(estadoPrevio);
-    actual = await leerConfiguracion({ renovar });
+    actual = await leerConfiguracion();
   } catch (error) {
     if (turno !== generacion || document.hidden) return;
     config = null;
     return cerrar(error.message === 'formato' ? 'formato' : 'red');
   }
   if (turno !== generacion || document.hidden) return;
-  const igual = config && JSON.stringify(config) === JSON.stringify(actual);
-  renovarConfig = setTimeout(() => actualizar({ periodica: true }), 60000);
-  if (periodica && igual) return;
-  const estabaDentro = !app.hidden;
-  detener();
-  cubrir();
   config = actual;
   document.documentElement.dataset.restriccion = config.activa ? 'activa' : 'abierta';
   mostrarEntrada();
-  if (config.activa && !config.centros.length) return;
-  if (entrar || (!bloqueada && (!config.activa || estabaDentro))) return comprobarAhora();
-  // No forzar el diálogo de localización al abrir un enlace por primera vez.
-  if (!bloqueada && navigator.permissions?.query) {
-    try {
-      const permiso = await navigator.permissions.query({ name: 'geolocation' });
-      if (turno === generacion && !document.hidden && permiso.state === 'granted') comprobarAhora();
-    } catch {}
+  if (!bloqueada && (!config.activa || config.centros.length)) {
+    if (entrar || !config.activa) comprobarAhora();
+    else if (navigator.permissions?.query) {
+      // No forzar el diálogo al abrir el enlace por primera vez.
+      try {
+        const permiso = await navigator.permissions.query({ name: 'geolocation' });
+        if (turno === generacion && !document.hidden && permiso.state === 'granted') comprobarAhora();
+      } catch {}
+    }
   }
+  if (turno === generacion && !document.hidden) programar(turno);
 }
 formulario.addEventListener('submit', (e) => {
   e.preventDefault();
@@ -332,7 +345,14 @@ function volver() {
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? suspender() : volver()));
 window.addEventListener('pagehide', suspender);
-window.addEventListener('pageshow', volver);
+window.addEventListener('pageshow', (e) => {
+  if (suspendida) volver();
+  else if (e.persisted) revisarAcceso();
+});
+window.addEventListener('focus', () => {
+  if (!app.hidden) revisarAcceso();
+});
+escucharCambios(revisarAcceso);
 window.addEventListener('offline', () => {
   config = null;
   cerrar('red');

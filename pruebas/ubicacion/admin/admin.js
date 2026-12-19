@@ -1,9 +1,10 @@
 import { posicion, numero } from '../zona.js';
 import { validarCentro, serializarCentro, nuevoId } from '../centros.js';
-import { leerConfiguracion, validar } from '../directorio.js';
+import { leerConfiguracion, validar } from '../directorio.js?v=7';
 import { prepararCambio, describir } from './cambios.js';
 import { guardarCambio, leerAdministracion, validarPermiso } from './github.js?v=6';
 import { guardarPermiso, conPermiso, olvidarPermiso } from './permiso.js';
+import { avisarCambio } from '../avisos.js';
 
 const $ = (id) => document.getElementById(id);
 const radios = [...document.querySelectorAll('[data-radio]')];
@@ -20,6 +21,8 @@ let general,
   cambio,
   idFormulario,
   lectura = 0,
+  repetirGPS = 0,
+  limiteGPS = 0,
   operacion = 0,
   conectado = false,
   guardadoLocal = false,
@@ -203,6 +206,8 @@ function actualizarPanel() {
 }
 function detenerGPS() {
   lectura++;
+  clearTimeout(repetirGPS);
+  clearTimeout(limiteGPS);
   $('localizar').disabled = false;
   $('revisar').disabled = false;
   $('localizar').querySelector('span').textContent = 'Usar mi ubicación actual';
@@ -211,38 +216,60 @@ $('localizar').onclick = () => {
   if (!window.isSecureContext || !navigator.geolocation)
     return decir('precision', 'Activa la localización o introduce las coordenadas.', true);
   const solicitud = ++lectura;
+  const fin = Date.now() + 18000;
+  let intentos = 0, mejor = null;
   $('localizar').disabled = $('revisar').disabled = true;
   $('localizar').querySelector('span').textContent = 'Localizando…';
   decir('precision');
-  const error = (e) => {
+  const terminar = (denegada = false) => {
     if (solicitud !== lectura) return;
     detenerGPS();
+    if (!denegada && mejor && Date.now() - mejor.fecha <= 15000) {
+      gps = mejor;
+      $('lat').value = String(+gps.lat.toFixed(6));
+      $('lon').value = String(+gps.lon.toFixed(6));
+      actualizarPanel();
+      return;
+    }
     decir(
       'precision',
-      e?.code === 1
+      denegada
         ? 'Permite la ubicación en el navegador o introduce las coordenadas.'
         : 'No se pudo obtener una ubicación reciente. Vuelve a intentarlo.',
       true,
     );
   };
-  try {
-    navigator.geolocation.getCurrentPosition(
-      (dato) => {
-        if (solicitud !== lectura) return;
-        const p = posicion(dato);
-        if (!p) return error();
-        detenerGPS();
-        gps = p;
-        $('lat').value = String(+p.lat.toFixed(6));
-        $('lon').value = String(+p.lon.toFixed(6));
-        actualizarPanel();
-      },
-      error,
-      { enableHighAccuracy: true, maximumAge: 0, timeout: 14000 },
-    );
-  } catch {
-    error();
+  function repetir(e) {
+    if (solicitud !== lectura) return;
+    if (e?.code === 1) return terminar(true);
+    if (intentos >= 4 || fin - Date.now() < 1300) return terminar();
+    decir('precision', mejor ? 'Afinando la ubicación…' : 'Esperando una señal reciente…');
+    repetirGPS = setTimeout(pedir, intentos * 550);
   }
+  function pedir() {
+    if (solicitud !== lectura) return;
+    intentos++;
+    try {
+      navigator.geolocation.getCurrentPosition(
+        (dato) => {
+          if (solicitud !== lectura) return;
+          const p = posicion(dato);
+          if (!p) return repetir();
+          if (!mejor || Date.now() - mejor.fecha > 15000 || p.precision < mejor.precision) mejor = p;
+          if (mejor.precision > Number($('metros').value)) return repetir();
+          terminar();
+        },
+        repetir,
+        { enableHighAccuracy: true, maximumAge: 0, timeout: Math.min(7500, Math.max(0, fin - Date.now())) },
+      );
+    } catch (e) {
+      repetir(e);
+    }
+  }
+  // La primera medición puede llegar sin posición o ser la última conocida
+  // antes de conceder el permiso. Nunca reintentar un permiso denegado.
+  limiteGPS = setTimeout(() => terminar(), 18000);
+  pedir();
 };
 editar.addEventListener('input', (e) => {
   if (['lat', 'lon'].includes(e.target.id)) {
@@ -405,6 +432,7 @@ async function guardar(origen) {
     cambio.accion === 'borrar' ? 'Borrando…' : 'Guardando…');
   try {
     const guardado = await conPermiso((valor) => guardarCambio(valor, cambio));
+    avisarCambio();
     if (guardado.id === null) general.activa = guardado.despues.activa;
     else {
       general.centros = general.centros.filter((c) => c.id !== guardado.id);
@@ -412,7 +440,7 @@ async function guardar(origen) {
     }
     const mensaje = guardado.accion === 'borrar' ? 'Centro eliminado.'
       : guardado.id === null ? 'Acceso actualizado.' : 'Centro guardado.';
-    inicio(mensaje + ' El cambio puede tardar unos instantes en aplicarse.');
+    inicio(mensaje);
   } catch (e) {
     if (['permiso', 'escritura', 'pendiente', 'almacen'].includes(e.message)) {
       conectado = false;

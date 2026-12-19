@@ -69,8 +69,7 @@ async function leerArchivo(permiso, ruta) {
   return { dato, sha: f.sha };
 }
 
-// El panel lee la rama directamente. La página de entrada conserva la última
-// versión publicada hasta que GitHub Pages complete su actualización.
+// El panel y la pantalla de acceso consultan la misma rama.
 export async function leerAdministracion(permiso) {
   const [ajuste, entradas] = await Promise.all([
     leerArchivo(permiso, prefijo + 'ubicacion.json'),
