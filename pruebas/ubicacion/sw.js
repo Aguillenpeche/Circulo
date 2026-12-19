@@ -1,8 +1,8 @@
 // La caché solo guarda el programa. Nunca guarda la configuración ni una admisión.
 const base = self.registration.scope
 const prefijo = 'circulo-ubicacion:' + base + ':'
-const nombre = prefijo + '2c5647e5b4b2192e'
-const archivos = ["index.html","zona.css","acceso.js","directorio.js","centros.js","zona.js","manifest.webmanifest","simbolo.svg","icono-180.png","icono-192.png","icono-512.png","app/circulo.js","app/manrope.woff2","app/signos.woff","app/style.css"].map(r => new URL(r, base).href)
+const nombre = prefijo + 'ee892409c42f2f85'
+const archivos = ["index.html","zona.css","acceso.js","directorio.js","centros.js","zona.js","manifest.webmanifest","simbolo.svg","icono-180.png","icono-192.png","icono-512.png","app/borde-ios.css","app/borde-ios.js","app/circulo.js","app/manrope.woff2","app/signos.woff","app/style.css"].map(r => new URL(r, base).href)
 self.addEventListener('install', e => {
   e.waitUntil((async () => {
     const cache = await caches.open(nombre)
@@ -13,16 +13,19 @@ self.addEventListener('install', e => {
 self.addEventListener('activate', e => e.waitUntil((async () => {
   const anteriores = (await caches.keys()).filter(n => n.startsWith(prefijo) && n !== nombre)
   // Migrar las pantallas de acceso antiguas. No recargar notas ni formularios abiertos.
-  const migrar = ['ae4e86e82081e82c', 'bb595b88ab53cd0f'].some(id => anteriores.includes(prefijo + id))
+  const migrar = ['ae4e86e82081e82c', 'bb595b88ab53cd0f', '2c5647e5b4b2192e'].some(id => anteriores.includes(prefijo + id))
   await self.clients.claim()
   if(migrar){
     const paginas = await self.clients.matchAll({type:'window'})
     for(const cliente of paginas){
       const url = new URL(cliente.url)
+      if(url.hash && url.hash!=='#inicio') continue
+      // Con #inicio, navegar al mismo fragmento conserva el documento antiguo.
+      url.hash=''
+      const destino=url.href
       url.search=''
-      if(url.hash) continue
       // La nueva navegación depende de que termine activate. No esperarla dentro de waitUntil.
-      if(url.href===base || url.href===base+'index.html') void cliente.navigate(cliente.url).catch(()=>{})
+      if(url.href===base || url.href===base+'index.html') void cliente.navigate(destino).catch(()=>{})
     }
   }
   for(const n of anteriores) await caches.delete(n)

@@ -1,0 +1,15 @@
+/* Color estable en la app instalada, sin ocupar espacio en la cabecera. */
+@supports (-webkit-touch-callout: none) and (-webkit-background-clip: text) {
+  @media (display-mode: standalone) {
+    #color-estado {
+      position: fixed;
+      inset: 0 0 auto;
+      height: 12px;
+      z-index: 22;
+      pointer-events: none;
+      background-color: var(--bg, #fff);
+      -webkit-background-clip: text;
+      background-clip: text;
+    }
+  }
+}

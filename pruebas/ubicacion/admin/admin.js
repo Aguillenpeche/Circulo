@@ -387,8 +387,8 @@ async function verificar() {
         ' m.' +
         (!general.activa ? ' Recuerda que la restricción general está apagada.' : '')
       : dato.activa
-        ? 'La prueba exige estar en un centro activo.'
-        : 'La prueba permite entrar desde cualquier lugar.';
+        ? 'El acceso está limitado a los centros activos.'
+        : 'Se puede entrar desde cualquier lugar.';
     return;
   }
   if (dato && actual.convertir(dato) !== actual.previo) {

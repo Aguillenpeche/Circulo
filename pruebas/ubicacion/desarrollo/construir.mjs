@@ -18,7 +18,7 @@ const sustituir = (texto, antes, despues) => {
 };
 const aviso = `<div className="zona-activa" role="status">
 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.6"/></svg>
-<span>Prueba · <span className="con-zona">{document.documentElement.dataset.centro || 'Dentro de la zona'}</span><span className="sin-zona">Acceso libre</span></span></div>`;
+<span><span className="con-zona">{document.documentElement.dataset.centro || 'Dentro de la zona'}</span><span className="sin-zona">Acceso libre</span></span></div>`;
 const cerrar = `<button className="ir-copias zona-bloquear" type="button" onClick={()=>{setPanel(false);window.dispatchEvent(new Event('zona-cerrar'))}}>Bloquear Círculo <span aria-hidden="true">›</span></button>`;
 
 await build({
@@ -47,9 +47,10 @@ await build({
           texto = sustituir(
             texto,
             '<small className="version-app">Versión',
-            cerrar + '<small className="version-app">Prueba de centros · Versión',
+            cerrar + '<small className="version-app">Versión',
           );
-          texto = sustituir(texto, "+ 'Círculo de estudios';", "+ 'Círculo · Prueba';");
+          // El borde se inicializa desde el HTML antes de pedir la ubicación.
+          texto = sustituir(texto, "import './borde-ios.js';", '');
           // El menú Aa intercepta el primer toque fuera del panel durante su animación.
           // Si el guion está bloqueado, los gestos pertenecen a la pantalla de acceso.
           texto = sustituir(
@@ -94,6 +95,16 @@ await build({
     },
   },
 });
+// Reutilizar la protección de iOS de la app habitual en las tres pantallas.
+// El HTML de acceso y el de Administración cargan estos recursos antes de React.
+const htmlBase = readFileSync(resolve(fuente, 'index.html'), 'utf8');
+const borde = Array.from(htmlBase.matchAll(/<style>([\s\S]*?)<\/style>/g))
+  .map((bloque) => bloque[1])
+  .find((regla) => regla.includes('#color-estado'));
+if (!borde || !borde.includes('display-mode: standalone')) throw Error('Revisar el borde superior de iOS');
+writeFileSync(resolve(destino, 'borde-ios.css'), borde.replace(/^      /gm, '').trim() + '\n');
+writeFileSync(resolve(destino, 'borde-ios.js'), readFileSync(resolve(fuente, 'src/borde-ios.js')));
+
 // El servicio de la prueba tiene alcance, caché y lista de ficheros propios.
 const ficheros = [
   'index.html',

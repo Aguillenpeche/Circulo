@@ -7,7 +7,7 @@ const app = $('root'),
   acceso = $('acceso'),
   formulario = $('formulario');
 const opciones = { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 };
-const titulo = 'Círculo de estudios · Prueba de ubicación';
+const titulo = 'Círculo de estudios';
 const metros = (n) => Math.ceil(n) + ' m';
 let sesion = null,
   config = null,
@@ -121,10 +121,10 @@ function cerrar(estado = '', lectura = null) {
       'No llega la ubicación',
       'El móvil ha tardado demasiado en localizarte. Acércate a una ventana o sal al exterior y vuelve a intentarlo.',
     ],
-    carga: ['No se ha podido abrir', 'Comprueba la conexión y recarga la prueba.'],
+    carga: ['No se ha podido abrir', 'Comprueba la conexión y vuelve a abrir el Círculo.'],
     soporte: [
       'Ubicación no disponible',
-      'Abre la prueba con HTTPS en un navegador que permita consultar la ubicación.',
+      'Abre el Círculo con HTTPS en un navegador que permita consultar la ubicación.',
     ],
     formato: [
       'Configuración no válida',
@@ -133,7 +133,7 @@ function cerrar(estado = '', lectura = null) {
   };
   if (errores[estado]) {
     mensaje(estado, ...errores[estado], datos);
-    botones(estado === 'carga' ? 'Recargar la prueba' : 'Volver a comprobar');
+    botones(estado === 'carga' ? 'Volver a abrir' : 'Volver a comprobar');
   }
   if (!document.hidden) $('titulo').focus({ preventScroll: true });
 }
@@ -152,7 +152,7 @@ async function abrir(s) {
       modulo.montar();
       montada = true;
     } else {
-      document.title = tituloAnterior || 'Círculo · Prueba';
+      document.title = tituloAnterior || titulo;
       window.scrollTo(0, desplazamiento);
     }
   } catch {
@@ -247,7 +247,7 @@ function comprobarAhora() {
   mensaje(
     'espera',
     'Comprobando tu posición',
-    'Si el móvil te pide permiso, permite la ubicación precisa para esta prueba.',
+    'Si el móvil te pide permiso, activa la ubicación precisa.',
   );
   s.plazo = setTimeout(() => {
     if (s === sesion) cerrar(s.dudosa ? 'imprecisa' : 'tiempo', s.dudosa);

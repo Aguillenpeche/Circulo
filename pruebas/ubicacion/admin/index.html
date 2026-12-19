@@ -5,23 +5,26 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex,nofollow">
   <meta name="referrer" content="no-referrer">
+  <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com; form-action 'none'; script-src 'self'; style-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'">
   <title>Administración · Círculo de estudios</title>
   <link rel="icon" href="../icono-192.png">
   <link rel="stylesheet" href="../app/style.css">
-  <link rel="stylesheet" href="../zona.css?v=3">
-  <link rel="stylesheet" href="./admin.css?v=3">
-  <script type="module" src="./admin.js?v=3"></script>
+  <link rel="stylesheet" href="../app/borde-ios.css">
+  <script type="module" src="../app/borde-ios.js"></script>
+  <link rel="stylesheet" href="../zona.css?v=4">
+  <link rel="stylesheet" href="./admin.css?v=4">
+  <script type="module" src="./admin.js?v=4"></script>
 </head>
 <body>
+  <div id="color-estado" aria-hidden="true"></div>
   <div id="acceso">
     <div class="barra"><div>
       <a class="marca" href="../"><img src="../simbolo.svg" width="36" height="36" alt=""><span>Círculo <strong>de estudios</strong></span></a>
-      <span class="etiqueta">Prueba</span>
     </div></div>
     <div class="admin" role="main">
-      <div class="cab"><h1 id="titulo" tabindex="-1">Administración</h1><a href="../">Ver prueba <svg aria-hidden="true" width="15" height="15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
+      <div class="cab"><h1 id="titulo" tabindex="-1">Administración</h1><a href="../">Ver Círculo <svg aria-hidden="true" width="15" height="15" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24" fill="none"><path d="M5 19 19 5M6 5h13v13"/></svg></a></div>
       <div role="status" id="carga">Consultando los centros…</div>
       <noscript>Activa JavaScript para gestionar los centros.</noscript>
       <button id="recargar" class="secundario" hidden>Volver a consultar</button>
@@ -35,7 +38,7 @@
         <label id="filtro" hidden><span>Buscar centro</span><input type="search" placeholder="Nombre del centro" id="buscar" autocomplete="off"></label>
         <div id="lista" role="list" aria-label="Centros"></div>
         <p id="vacio" role="status" hidden></p>
-        <p class="pie">Los nombres, las coordenadas y los radios son públicos. Solo quienes tengan permiso de escritura en GitHub pueden confirmar cambios.</p>
+        <p class="pie">Los nombres, las coordenadas y los radios son públicos. Para modificarlos necesitas permiso de escritura.</p>
       </div>
       <form id="formulario" hidden novalidate autocomplete="off">
         <section>
@@ -86,13 +89,13 @@
         <div id="resultado" role="status" hidden></div>
         <button class="secundario" id="comprobar">Comprobar publicación</button>
         <button class="enlace" id="descartar">Volver a los centros</button>
-        <p class="pie">Solo se modifica la prueba. GitHub puede tardar unos minutos en publicar los cambios.</p>
+        <p class="pie">Los cambios pueden tardar unos minutos en publicarse.</p>
       </div>
       <section id="exito" hidden>
         <h2>Cambios publicados</h2>
         <p id="confirmacion"></p>
         <button class="primario" id="otra">Volver a los centros</button>
-        <a class="secundario" href="../">Abrir el Círculo de prueba</a>
+        <a class="secundario" href="../">Abrir el Círculo</a>
       </section>
     </div>
   </div>
