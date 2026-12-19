@@ -290,19 +290,25 @@
 #lista:empty {
   display: none;
 }
+#lista > div {
+  display: flex;
+  align-items: center;
+  background: var(--lienzo);
+}
 #lista > div + div {
   border-top: 1px solid var(--line);
 }
-#lista button {
+#lista .editarCentro {
   text-align: left;
   color: var(--ink);
-  width: 100%;
+  min-width: 0;
+  flex: 1;
   display: grid;
-  grid-template-columns: 38px minmax(0, 1fr) 15px;
-  gap: 11px;
+  grid-template-columns: 36px minmax(0, 1fr) auto;
+  gap: 10px;
   align-items: center;
   min-height: 76px;
-  padding: 13px 15px;
+  padding: 13px 12px;
   font-weight: 760;
   line-height: 1.32;
   overflow-wrap: anywhere;
@@ -317,15 +323,32 @@
 #lista .disponible small {
   color: var(--azul);
 }
-#lista button::after {
-  content: '';
-  display: block;
-  width: 8px;
-  height: 8px;
-  margin-left: 2px;
-  border-top: 2px solid var(--soft);
-  border-right: 2px solid var(--soft);
-  transform: rotate(45deg);
+#lista .accionCentro,
+#lista .borrarCentro {
+  color: var(--azul);
+  text-align: center;
+  font-size: 15px;
+  font-weight: 750;
+  white-space: nowrap;
+}
+#lista .borrarCentro {
+  min-height: 44px;
+  flex: none;
+  border-left: 1px solid var(--line);
+  color: var(--red);
+  padding: 0 13px;
+}
+.admin #editor.peligro {
+  color: #fff;
+  background: #aa312c;
+}
+@media (max-width: 375px) {
+  #lista .editarCentro {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  #lista .medallon {
+    display: none;
+  }
 }
 .medallon {
   color: var(--soft);

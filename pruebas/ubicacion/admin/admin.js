@@ -1,7 +1,7 @@
 import { posicion, numero } from '../zona.js';
 import { validarCentro, serializarCentro, nuevoId, fichero } from '../centros.js';
 import { leerConfiguracion, leerAjustes, leerCentro, serializar } from '../directorio.js';
-import { editorGitHub, verificarOriginal } from './github.js';
+import { editorGitHub, verificarOriginal, revisarBorrado } from './github.js?v=5';
 
 const $ = (id) => document.getElementById(id);
 const radios = [...document.querySelectorAll('[data-radio]')];
@@ -57,7 +57,8 @@ function lista() {
     fila.setAttribute('role', 'listitem');
     const b = document.createElement('button');
     b.type = 'button';
-    if (c.activo) b.className = 'disponible';
+    b.className = c.activo ? 'editarCentro disponible' : 'editarCentro';
+    b.setAttribute('aria-label', 'Editar ' + c.nombre);
     b.innerHTML =
       '<span class="medallon"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M20 10c0 5-8 12-8 12S4 15 4 10a8 8 0 1 1 16 0Z"/><path d="M12 6v8M9 9h6"/></svg></span>';
     const rotulo = document.createElement('span');
@@ -65,9 +66,18 @@ function lista() {
     const info = document.createElement('small');
     info.textContent = (c.activo ? 'Activo' : 'Inactivo') + ' · ' + c.radioMetros + ' m';
     rotulo.append(info);
-    b.append(rotulo);
+    const accion = document.createElement('span');
+    accion.className = 'accionCentro';
+    accion.textContent = 'Editar';
+    b.append(rotulo, accion);
     b.onclick = () => ficha(c);
-    fila.append(b);
+    const borrar = document.createElement('button');
+    borrar.type = 'button';
+    borrar.className = 'borrarCentro';
+    borrar.setAttribute('aria-label', 'Borrar ' + c.nombre);
+    borrar.textContent = 'Borrar';
+    borrar.onclick = () => revisar(c, c, true);
+    fila.append(b, borrar);
     $('lista').append(fila);
   }
   decir(
@@ -124,7 +134,7 @@ async function cargar() {
   }
 }
 $('buscar').oninput = lista;
-$('recargar').onclick = $('otra').onclick = cargar;
+$('actualizar').onclick = $('recargar').onclick = $('otra').onclick = cargar;
 $('nuevo').onclick = () => ficha(null);
 $('cancelar').onclick = inicio;
 $('activa').onchange = () => {
@@ -260,14 +270,15 @@ editar.onsubmit = (e) => {
     return decir('aviso', 'No hay cambios que publicar.');
   revisar(c, original);
 };
-function revisar(dato, previo) {
+function revisar(dato, previo, borrar = false) {
   const id = dato.id ?? null;
+  if (borrar && (!id || previo?.id !== id)) return;
   const alta = !previo;
   const convertir = id === null ? serializar : serializarCentro;
-  const texto = convertir(dato);
+  const texto = borrar ? '' : convertir(dato);
   const n = general.centros.filter((c) => c.activo && c.id !== id).length;
-  cambio = { id, dato, alta, convertir, texto, previo: previo ? convertir(previo) : null };
-  pagina('revision', 'Revisar cambios');
+  cambio = { id, dato, alta, borrar, convertir, texto, previo: previo ? convertir(previo) : null };
+  pagina('revision', borrar ? 'Borrar centro' : 'Revisar cambios');
   const op = operacion;
   $('estado').textContent = id
     ? dato.nombre
@@ -285,34 +296,40 @@ function revisar(dato, previo) {
     : dato.activa
       ? 'Solo se podrá entrar desde los centros activos.'
       : 'Se podrá entrar desde cualquier lugar sin consultar la ubicación.';
-  const bloqueado = id ? general.activa && !dato.activo && !n : dato.activa && !n;
+  const bloqueado = id ? general.activa && (borrar || !dato.activo) && !n : dato.activa && !n;
   decir(
     'efecto',
     bloqueado
       ? 'No quedará ningún centro activo. La entrada quedará bloqueada.'
-      : id
-        ? 'El nombre, las coordenadas y el radio serán públicos en GitHub.' +
-          (!general.activa ? ' La restricción general seguirá apagada.' : '')
-        : 'Las fichas y los radios se mantendrán.',
+      : borrar
+        ? 'Se quitará este centro de la lista. Si quieres conservar la ficha, puedes desactivarlo desde Editar.'
+        : id
+          ? 'El nombre, las coordenadas y el radio serán públicos en GitHub.' +
+            (!general.activa ? ' La restricción general seguirá apagada.' : '')
+          : 'Las fichas y los radios se mantendrán.',
     bloqueado,
   );
-  $('editar').textContent = id ? 'Volver a editar' : 'Cancelar';
+  $('editar').textContent = borrar ? 'Cancelar borrado' : id ? 'Volver a editar' : 'Cancelar';
+  $('vistaJson').hidden = borrar;
+  $('editor').classList.toggle('peligro', borrar);
   $('archivo').textContent = 'pruebas/ubicacion/' + (id ? fichero(id) : 'ubicacion.json');
   $('json').value = texto;
   $('vistaJson').open = false;
   decir('copiado');
   decir('resultado');
-  $('pasos').textContent = alta
-    ? 'Revisa el nombre del archivo y los datos en GitHub. Confirma los cambios en la rama main. Si el editor aparece vacío, pega el contenido copiado.'
-    : 'En GitHub, selecciona todo el contenido del archivo y pega el nuevo. Revisa los datos y confirma los cambios en la rama main.';
+  $('pasos').textContent = borrar
+    ? 'Revisa que sea la ficha de este centro y confirma el borrado en GitHub. Hasta entonces se mantendrá en la lista.'
+    : alta
+      ? 'Revisa el nombre del archivo y los datos en GitHub. Confirma los cambios en la rama main. Si el editor aparece vacío, pega el contenido copiado.'
+      : 'En GitHub, selecciona todo el contenido del archivo y pega el nuevo. Revisa los datos y confirma los cambios en la rama main.';
   const enlace = $('editor');
   enlace.removeAttribute('href');
   enlace.textContent = 'Comprobando la versión…';
   enlace.setAttribute('aria-disabled', 'true');
   function permitir() {
     if (operacion !== op) return;
-    enlace.textContent = alta ? 'Crear archivo en GitHub ↗' : 'Copiar y abrir GitHub ↗';
-    enlace.href = alta ? '#crear' : editorGitHub(id, false);
+    enlace.textContent = borrar ? 'Revisar borrado en GitHub' : alta ? 'Crear archivo en GitHub' : 'Copiar y abrir GitHub';
+    enlace.href = borrar ? revisarBorrado(id) : alta ? '#crear' : editorGitHub(id, false);
     enlace.removeAttribute('aria-disabled');
   }
   if (alta) return permitir();
@@ -325,13 +342,13 @@ function revisar(dato, previo) {
         'resultado',
         e.message === 'conflicto'
           ? 'El archivo ha cambiado en GitHub. Vuelve a los centros y carga la última versión.'
-          : 'No se pudo contrastar el archivo con GitHub. Vuelve a editar y revisa de nuevo.',
+          : 'No se pudo comprobar el archivo. Vuelve a los centros y actualiza la lista.',
         true,
       );
     });
 }
 $('editar').onclick = () => {
-  if (!cambio.id) return inicio();
+  if (!cambio.id || cambio.borrar) return inicio();
   pagina('formulario', original ? 'Editar centro' : 'Añadir centro');
   actualizarPanel();
 };
@@ -351,14 +368,14 @@ async function copiar() {
 $('copiar').onclick = copiar;
 $('editor').onclick = (e) => {
   if (revision.hidden || $('editor').hasAttribute('aria-disabled')) return e.preventDefault();
-  const { id, alta, texto } = cambio;
+  const { id, alta, texto, borrar } = cambio;
   // No construir la URL con los datos del alta hasta que se pulse el botón.
-  $('editor').href = editorGitHub(id, alta, texto);
+  $('editor').href = borrar ? revisarBorrado(id) : editorGitHub(id, alta, texto);
   if (alta)
     setTimeout(() => {
       $('editor').href = '#crear';
     }, 0);
-  copiar();
+  if (!borrar) copiar();
   fin = Date.now() + 180000;
   decir('resultado', 'Al volver comprobaremos si se ha publicado el cambio.');
   clearTimeout(espera);
@@ -371,13 +388,29 @@ async function verificar() {
   const solicitud = ++turno;
   const actual = cambio;
   decir('resultado', 'Comprobando la publicación…');
-  let dato;
+  let dato, retirado = false;
   try {
     dato = actual.id ? await leerCentro(actual.id) : await leerAjustes();
-  } catch {}
+  } catch (e) {
+    // Un error de red no confirma un borrado. Comprobar la ausencia en la web
+    // publicada y en el directorio actual, sin reutilizar la lista guardada.
+    if (actual.borrar && e.message === 'ausente' && actual === cambio && !revision.hidden) {
+      try {
+        const lista = await leerConfiguracion({ admin: true });
+        retirado = !lista.centros.some((c) => c.id === actual.id);
+      } catch {}
+    }
+  }
   if (solicitud !== turno || revision.hidden || actual !== cambio) return;
+  if (retirado) {
+    pagina('exito', 'Administración');
+    $('publicado').textContent = 'Centro eliminado';
+    $('confirmacion').textContent = actual.dato.nombre + ' ya no figura en la lista de centros.';
+    return;
+  }
   if (dato && actual.convertir(dato) === actual.texto) {
     pagina('exito', 'Administración');
+    $('publicado').textContent = 'Cambios publicados';
     $('confirmacion').textContent = actual.id
       ? dato.nombre +
         ' · ' +

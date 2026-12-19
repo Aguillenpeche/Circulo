@@ -12,6 +12,10 @@ export function editorGitHub(id, alta, contenido) {
   }
   return repo + 'edit/main/' + base + (id === null ? 'ubicacion.json' : fichero(id));
 }
+// Solo se abre la revisión del archivo elegido. La confirmación es del propietario.
+export function revisarBorrado(id) {
+  return repo + 'delete/main/' + base + fichero(id);
+}
 
 // Verificar la rama antes de proponer una edición. Pages puede ir por detrás.
 export async function verificarOriginal(id, contenido, normalizar) {

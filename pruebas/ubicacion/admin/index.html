@@ -14,8 +14,8 @@
   <link rel="stylesheet" href="../app/borde-ios.css">
   <script type="module" src="../app/borde-ios.js"></script>
   <link rel="stylesheet" href="../zona.css?v=4">
-  <link rel="stylesheet" href="./admin.css?v=4">
-  <script type="module" src="./admin.js?v=4"></script>
+  <link rel="stylesheet" href="./admin.css?v=5">
+  <script type="module" src="./admin.js?v=5"></script>
 </head>
 <body>
   <div id="color-estado" aria-hidden="true"></div>
@@ -34,10 +34,11 @@
           <p id="actual"></p>
         </section>
         <div class="fila rotulo"><h2>Centros del Opus Dei</h2><span id="total"></span></div>
-        <button class="primario" id="nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="21" height="21" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Añadir centro</button>
         <label id="filtro" hidden><span>Buscar centro</span><input type="search" placeholder="Nombre del centro" id="buscar" autocomplete="off"></label>
         <div id="lista" role="list" aria-label="Centros"></div>
         <p id="vacio" role="status" hidden></p>
+        <button class="primario" id="nuevo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" width="21" height="21" aria-hidden="true"><path d="M5 12h14M12 5v14"/></svg>Añadir centro</button>
+        <button class="enlace" id="actualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" width="18" height="18" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></svg>Actualizar lista</button>
         <p class="pie">Los nombres, las coordenadas y los radios son públicos. Para modificarlos necesitas permiso de escritura.</p>
       </div>
       <form id="formulario" hidden novalidate autocomplete="off">
@@ -77,7 +78,7 @@
         <section id="publicar">
           <h2>Confirmar en GitHub</h2>
           <p id="pasos"></p>
-          <a class="primario" id="editor" target="_blank" rel="noopener noreferrer">Abrir GitHub ↗</a>
+          <a class="primario" id="editor" target="_blank" rel="noopener noreferrer">Abrir GitHub</a>
           <p id="copiado" role="status" hidden></p>
           <details id="vistaJson">
             <summary>Ver archivo</summary>
@@ -92,7 +93,7 @@
         <p class="pie">Los cambios pueden tardar unos minutos en publicarse.</p>
       </div>
       <section id="exito" hidden>
-        <h2>Cambios publicados</h2>
+        <h2 id="publicado">Cambios publicados</h2>
         <p id="confirmacion"></p>
         <button class="primario" id="otra">Volver a los centros</button>
         <a class="secundario" href="../">Abrir el Círculo</a>

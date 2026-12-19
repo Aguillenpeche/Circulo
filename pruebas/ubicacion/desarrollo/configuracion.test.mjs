@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { validar, serializar, identificar, leerConfiguracion } from '../directorio.js';
 import { validarCentro, serializarCentro, fichero } from '../centros.js';
-import { editorGitHub, verificarOriginal } from '../admin/github.js';
+import { editorGitHub, verificarOriginal, revisarBorrado } from '../admin/github.js';
 
 const a = {
   version: 1,
@@ -111,4 +111,15 @@ test('Solo el programa se incorpora a la caché, nunca los JSON de ubicación', 
     version: 2,
     activa: true,
   });
+});
+
+test('El borrado se revisa solo para una ficha concreta. El directorio admite cero centros', () => {
+  const ruta = 'https://github.com/Aguillenpeche/Circulo/delete/main/' + dir;
+  assert.equal(revisarBorrado(b.id), ruta + fichero(b.id));
+  for (const id of [null, '', 'ubicacion.json', '../react', a.id + '/..'])
+    assert.throws(() => revisarBorrado(id), /formato/);
+  const conservar = { name: '.gitkeep', type: 'file', path: dir + 'centros/.gitkeep' };
+  assert.deepEqual(identificar([conservar]), []);
+  assert.deepEqual(identificar([conservar, archivo(b)]), [b.id]);
+  assert.match(texto('admin/index.html'), /id="actualizar"/);
 });
