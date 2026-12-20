@@ -53,8 +53,9 @@ test('Administración tiene acceso directo e iconos propios, independientes de C
     assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
     assert.equal(png.readUInt32BE(16), lado);
     assert.equal(png.readUInt32BE(20), lado);
-    assert.equal(png[25], 6, 'El icono de Administración debe incluir transparencia RGBA');
     assert.ok(servicio.includes('"' + archivo.slice(2) + '"'));
-    if (lado === 180) assert.ok(admin.includes('<img src="' + src + '"'));
   }
+  // En la cabecera va el símbolo sin fondo; el icono con fondo es para la pantalla de inicio.
+  assert.match(admin, /<a class="marca" href="\.\.\/"><img src="\.\/admin-simbolo\.svg(\?v=\d+)?"/);
+  assert.ok(servicio.includes('"admin-simbolo.svg"'));
 });

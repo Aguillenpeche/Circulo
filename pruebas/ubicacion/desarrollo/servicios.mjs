@@ -33,7 +33,7 @@ export function servicios() {
     ]),
     'admin/sw.js': generar('admin', [
       'index.html', 'admin.js', 'admin.css', 'cambios.js', 'github.js', 'permiso.js',
-      'manifest.webmanifest', 'admin-32.png', 'admin-180.png', 'admin-192.png', 'admin-512.png',
+      'manifest.webmanifest', 'admin-32.png', 'admin-180.png', 'admin-192.png', 'admin-512.png', 'admin-simbolo.svg',
       ...[...comunes, ...estilos].map(f => '../' + f),
     ]),
   };
