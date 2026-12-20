@@ -30,6 +30,8 @@ test('El logotipo se pinta antes de que cargue la app y el icono es blanco', () 
   assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="azul-180.png"/);
   assert.match(html, /prefers-color-scheme: dark/);
   assert.match(html, /apagar-identidad 150ms/);
+  assert.match(html, /opacity 135ms ease-in-out 150ms/);
+  assert.doesNotMatch(html, /html\[data-(?:abriendo|mostrando)\]/);
   assert.match(html, /<circle cx="50" cy="50" r="38"/);
   assert.ok(html.indexOf('id="apertura"') < html.indexOf('id="root"'));
   for (const n of [180, 192, 512]) {
