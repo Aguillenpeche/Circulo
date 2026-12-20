@@ -8,6 +8,8 @@ const app = $('root'),
   acceso = $('acceso'),
   formulario = $('formulario');
 const opciones = { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 };
+const intervaloPosicion = 30000;
+const limitePosicion = intervaloPosicion + 14000;
 const titulo = 'Círculo de estudios';
 const metros = (n) => Math.ceil(n) + ' m';
 let sesion = null,
@@ -160,32 +162,36 @@ async function abrir(s) {
     if (s === sesion) cerrar('carga');
   }
 }
-function fallo(s, e) {
+function fallo(s, e, dudosa = null) {
   if (s !== sesion || document.hidden) return;
-  if (e.code === 2) {
-    // Si cambia el proveedor, la primera notificación puede ser «sin posición».
-    // Cubrir de inmediato y esperar brevemente por una lectura nueva.
+  const dentro = !app.hidden && s.ultima > 0;
+  if (e.code === 2 || (dentro && e.code === 3)) {
+    // Un fallo transitorio nunca concede acceso ni prolonga la última posición.
+    // El observador sigue activo por si llega una salida o se revoca el permiso.
     if (s.recuperando) return;
+    const restante = dentro ? s.ultima + limitePosicion - Date.now() : 8000;
+    if (restante <= 0) return cerrar('tiempo');
     s.recuperando = true;
-    s.abriendo = false;
-    cubrir();
     clearTimeout(s.plazo);
     clearTimeout(s.renovar);
-    mensaje(
-      'espera',
-      'Buscando señal',
-      'La ubicación no está disponible. Esperamos unos segundos para volver a comprobarla.',
-    );
-    botones('Comprobando ubicación…', true);
+    if (!dentro) {
+      s.abriendo = false;
+      mensaje(
+        'espera',
+        'Buscando señal',
+        'La ubicación no está disponible. Esperamos unos segundos para volver a comprobarla.',
+      );
+      botones('Comprobando ubicación…', true);
+    }
     s.plazo = setTimeout(() => {
-      if (s === sesion) cerrar('error');
-    }, 8000);
+      if (s === sesion) cerrar(dudosa ? 'imprecisa' : e.code === 3 ? 'tiempo' : 'error', dudosa);
+    }, Math.min(8000, restante));
     s.reintento = setTimeout(() => {
       if (s !== sesion || document.hidden || !s.recuperando) return;
       try {
         navigator.geolocation.getCurrentPosition(
           dato => { if (s.recuperando) recibir(s, dato); },
-          error => { if (s.recuperando && error.code === 1) fallo(s, error); },
+          error => { if (error.code === 1) fallo(s, error); },
           opciones,
         );
       } catch {}
@@ -197,12 +203,9 @@ function fallo(s, e) {
 function recibir(s, lectura) {
   if (s !== sesion || document.hidden) return;
   const p = posicion(lectura);
-  // El móvil puede empezar por una lectura anterior a la consulta de red.
-  // Mantener la pantalla tapada mientras se obtiene una posición reciente.
+  // El móvil puede entregar una lectura anterior a la consulta de red.
   if (!p) return fallo(s, { code: 2 });
   if (p.fecha < s.ultima) return;
-  s.recuperando = false;
-  clearTimeout(s.reintento);
   const resultado = comprobarCentros(config.centros, p);
   if (resultado.estado !== 'dentro') {
     // Una primera medida en interiores puede ser muy aproximada. No mostramos
@@ -217,8 +220,16 @@ function recibir(s, lectura) {
       );
       return;
     }
+    if (resultado.estado === 'imprecisa' && !app.hidden &&
+        resultado.distancia <= resultado.centro.radioMetros) {
+      return fallo(s, { code: 2 }, resultado);
+    }
     return cerrar(resultado.estado, resultado);
   }
+  if (p.fecha === s.ultima) return;
+  s.recuperando = false;
+  clearTimeout(s.reintento);
+  s.centro = resultado.centro;
   document.documentElement.dataset.centro = resultado.centro.nombre;
   const actual = document.querySelector('.zona-activa .con-zona');
   if (actual) actual.textContent = resultado.centro.nombre;
@@ -232,21 +243,21 @@ function recibir(s, lectura) {
     const ultima = s.ultima;
     s.plazo = setTimeout(() => {
       if (s === sesion) cerrar('tiempo');
-    }, 14000);
+    }, Math.max(0, ultima + limitePosicion - Date.now()));
     try {
       navigator.geolocation.getCurrentPosition(
         (dato) => {
           if (ultima === s.ultima) recibir(s, dato);
         },
         (e) => {
-          if (ultima === s.ultima) fallo(s, e);
+          if (e.code === 1 || ultima === s.ultima) fallo(s, e);
         },
         opciones,
       );
     } catch {
-      cerrar('error');
+      fallo(s, { code: 2 });
     }
-  }, 30000);
+  }, Math.max(0, s.ultima + intervaloPosicion - Date.now()));
   abrir(s);
 }
 function comprobarAhora() {
@@ -288,24 +299,40 @@ function programar(turno, transcurrido = 0) {
     let vigente = false;
     try { vigente = await sigueVigente(config); } catch {}
     if (turno !== generacion || document.hidden) return;
-    if (!vigente) return revisarAcceso();
+    if (!vigente) return actualizar(!app.hidden);
     programar(turno, Date.now() - inicio);
   }, sesion ? Math.max(1000, intervalo - transcurrido) : 30000);
 }
-function revisarAcceso() {
-  if (document.hidden || suspendida) return;
-  // Ocultar antes de iniciar la lectura, incluso si la red tarda en contestar.
-  actualizar();
+// Un aviso de publicación puede ser antiguo o afectar solo a otros centros.
+// La sesión solo continúa si la fuente confirma las mismas reglas aplicables.
+function conservaAcceso(actual, s) {
+  if (actual.activa !== config.activa) return false;
+  if (!actual.activa) return true;
+  const centro = s.centro;
+  return centro && actual.centros.some(c => c.activo && c.id === centro.id &&
+    c.latitud === centro.latitud && c.longitud === centro.longitud &&
+    c.radioMetros === centro.radioMetros && c.nombre === centro.nombre);
 }
 function mostrarConsulta() {
   mensaje('consulta', 'Acceso al Círculo', 'Comprobando el acceso…');
   botones('Comprobando…', true);
 }
-async function actualizar() {
+async function actualizar(sondeo = false) {
   if (document.hidden || suspendida) return;
-  invalidar();
-  mostrarConsulta();
+  const abierta = sondeo && !app.hidden && sesion;
+  if (!abierta) {
+    invalidar();
+    mostrarConsulta();
+  }
   const turno = generacion;
+  // Si la confirmación tarda, bloquear mientras llega. Una lectura tardía
+  // nunca puede reabrir tras salir, suspender o recibir un aviso del panel.
+  const limite = abierta && setTimeout(() => {
+    if (turno !== generacion || sesion !== abierta) return;
+    detener();
+    cubrir();
+    mostrarConsulta();
+  }, 2000);
   let actual;
   try {
     actual = await leerConfiguracion({ anterior: config });
@@ -313,8 +340,19 @@ async function actualizar() {
     if (turno !== generacion || document.hidden) return;
     config = null;
     return cerrar(['formato', 'limite'].includes(error.message) ? error.message : 'red');
+  } finally {
+    clearTimeout(limite);
   }
   if (turno !== generacion || document.hidden) return;
+  if (abierta && sesion === abierta) {
+    if (conservaAcceso(actual, abierta)) {
+      config = actual;
+      return programar(turno);
+    }
+    detener();
+    cubrir();
+    mostrarConsulta();
+  }
   config = actual;
   document.documentElement.dataset.restriccion = config.activa ? 'activa' : 'abierta';
   // El navegador pide permiso al iniciar la localización si aún lo necesita.
@@ -353,12 +391,12 @@ document.addEventListener('visibilitychange', () => (document.hidden ? suspender
 window.addEventListener('pagehide', suspender);
 window.addEventListener('pageshow', (e) => {
   if (suspendida) volver();
-  else if (e.persisted) revisarAcceso();
+  else if (e.persisted) actualizar();
 });
-window.addEventListener('focus', () => {
-  if (!app.hidden) revisarAcceso();
-});
-escucharCambios(revisarAcceso);
+// Recuperar el foco con la página visible no es volver de segundo plano.
+// En primer plano ya se vigilan tanto la posición como los cambios de acceso.
+window.addEventListener('focus', volver);
+escucharCambios(() => actualizar());
 window.addEventListener('offline', () => {
   config = null;
   cerrar('red');
