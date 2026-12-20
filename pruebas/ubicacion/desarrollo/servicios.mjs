@@ -9,7 +9,10 @@ const dir = fileURLToPath(new URL('../', import.meta.url));
 // Lista cerrada de recursos públicos del programa. Los datos se consultan siempre en la red.
 const comunes = [
   'actualizaciones.js', 'actualizaciones.css', 'zona.css', 'avisos.js', 'notificar.js',
-  'directorio.js', 'centros.js', 'zona.js', 'icono-192.png', 'app/borde-ios.css', 'app/borde-ios.js',
+  'directorio.js', 'centros.js', 'zona.js',
+];
+const estilos = [
+  'app/borde-ios.css', 'app/borde-ios.js',
   'app/manrope.woff2', 'app/signos.woff', 'app/style.css',
 ];
 
@@ -26,11 +29,12 @@ export function servicios() {
   return {
     'sw.js': generar('.', [
       'index.html', 'acceso.js', 'manifest.webmanifest', 'simbolo.svg', 'icono-180.png',
-      'icono-512.png', 'app/circulo.js', ...comunes,
+      'icono-512.png', 'app/circulo.js', ...comunes, 'icono-192.png', ...estilos,
     ]),
     'admin/sw.js': generar('admin', [
       'index.html', 'admin.js', 'admin.css', 'cambios.js', 'github.js', 'permiso.js',
-      ...comunes.map(f => '../' + f),
+      'manifest.webmanifest', 'admin-32.png', 'admin-180.png', 'admin-192.png', 'admin-512.png',
+      ...[...comunes, ...estilos].map(f => '../' + f),
     ]),
   };
 }

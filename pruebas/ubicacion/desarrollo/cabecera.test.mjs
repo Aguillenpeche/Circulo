@@ -30,3 +30,29 @@ test('El aviso de acceso es breve y las etiquetas internas no forman parte del n
   }
   assert.doesNotMatch(leer('app/circulo.js'), /Prueba ·|Prueba de centros|Círculo · Prueba/);
 });
+
+test('Administración tiene acceso directo e iconos propios, independientes de Círculo', () => {
+  const panel = new URL('https://ejemplo.test/Circulo/pruebas/ubicacion/admin/');
+  const ruta = new URL(admin.match(/rel="manifest" href="([^"]+)"/)[1], panel);
+  assert.equal(ruta.href, panel + 'manifest.webmanifest');
+  const app = JSON.parse(leer('admin/manifest.webmanifest'));
+  assert.equal(new URL(app.id, panel.origin).href, panel.href);
+  for (const campo of ['start_url', 'scope']) assert.equal(new URL(app[campo], ruta).href, panel.href);
+  assert.equal(app.display, 'standalone');
+  assert.equal(admin.match(/name="apple-mobile-web-app-title" content="([^"]+)"/)[1], app.short_name);
+  const iconos = [...admin.matchAll(/rel="(?:apple-touch-icon|icon)"[^>]+sizes="([^"]+)" href="([^"]+)"/g)]
+    .map(([, sizes, src]) => ({ sizes, src })).concat(app.icons);
+  const servicio = leer('admin/sw.js');
+  assert.match(servicio, /"manifest\.webmanifest"/);
+  assert.match(admin, /rel="apple-touch-icon" sizes="180x180"/);
+  for (const lado of [32, 180, 192, 512]) {
+    const { src } = iconos.find(i => i.sizes === lado + 'x' + lado);
+    assert.equal(new URL(src, ruta).href, panel + 'admin-' + lado + '.png');
+    const png = readFileSync(new URL('../admin/' + src, import.meta.url));
+    assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
+    assert.equal(png.readUInt32BE(16), lado);
+    assert.equal(png.readUInt32BE(20), lado);
+    assert.ok(servicio.includes('"' + src.slice(2) + '"'));
+    if (lado === 180) assert.ok(admin.includes('<img src="' + src + '"'));
+  }
+});

@@ -7,14 +7,21 @@
   <meta name="referrer" content="no-referrer">
   <meta name="color-scheme" content="light dark">
   <meta name="theme-color" content="#ffffff">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Círculo Admin">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'self' https://api.github.com https://raw.githubusercontent.com/Aguillenpeche/Circulo/ https://circulo-avisos-agp.netlify.app/api/version; form-action 'none'; script-src 'self'; style-src 'self'; object-src 'none'; frame-src 'none'; base-uri 'none'">
   <title>Administración · Círculo de estudios</title>
-  <link rel="icon" href="../icono-192.png">
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="apple-touch-icon" sizes="180x180" href="./admin-180.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="./admin-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./admin-192.png">
   <link rel="stylesheet" href="../app/style.css">
   <link rel="stylesheet" href="../app/borde-ios.css">
   <script type="module" src="../app/borde-ios.js"></script>
   <link rel="stylesheet" href="../zona.css?v=4">
-  <link rel="stylesheet" href="./admin.css?v=7">
+  <link rel="stylesheet" href="./admin.css?v=8">
   <script type="module" src="./admin.js?v=8"></script>
   <link rel="stylesheet" href="../actualizaciones.css">
   <script type="module" src="../actualizaciones.js"></script>
@@ -23,7 +30,7 @@
   <div id="color-estado" aria-hidden="true"></div>
   <div id="acceso">
     <div class="barra"><div>
-      <a class="marca" href="../"><img src="../simbolo.svg" width="36" height="36" alt=""><span>Círculo <strong>de estudios</strong></span></a>
+      <a class="marca" href="../"><img src="./admin-180.png" width="36" height="36" alt=""><span>Círculo <strong>de estudios</strong></span></a>
     </div></div>
     <div class="admin" role="main">
       <h1 id="titulo" tabindex="-1">Administración</h1>
