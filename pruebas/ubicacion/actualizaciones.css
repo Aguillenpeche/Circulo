@@ -1,0 +1,72 @@
+/* El mismo aviso que en Círculo, en una hoja externa para Administración. */
+#actualizar-app[open] {
+  display: block;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  box-sizing: border-box;
+  width: min(340px, calc(100% - 36px));
+  height: fit-content;
+  max-height: calc(100dvh - 40px);
+  padding: 24px 20px 20px;
+  overflow: auto;
+  text-align: center;
+  font-family: inherit;
+  border: 0;
+  border-radius: 24px;
+  box-shadow: 0 12px 48px #07172933;
+  background: var(--bg);
+  color: var(--ink);
+}
+#actualizar-app::backdrop {
+  background: rgba(8, 21, 39, .48);
+}
+#actualizar-app strong {
+  display: block;
+  font-size: 20px;
+  line-height: 1.28;
+  font-weight: 750;
+  outline: 0;
+}
+#actualizar-app p {
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.55;
+  text-align: center;
+  color: var(--soft);
+  margin: 10px 0 20px;
+  letter-spacing: normal;
+  text-wrap: balance;
+}
+#actualizar-app button {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: 12px 8px;
+  min-height: 48px;
+  text-align: center;
+  box-sizing: border-box;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+  font-size: 16px;
+  color: inherit;
+  background: transparent;
+  line-height: 1.4;
+  touch-action: manipulation;
+}
+#actualizar-app button:first-of-type {
+  border: 0;
+  color: var(--sobre-oro);
+  background: var(--gold);
+  margin-bottom: 10px;
+}
+#actualizar-app button:active { opacity: .76; }
+@media (prefers-reduced-motion: no-preference) {
+  #actualizar-app[open] { animation: mostrar-aviso-app .22s ease-out; }
+  @keyframes mostrar-aviso-app {
+    from { opacity: 0; transform: translateY(8px) scale(.98); }
+  }
+}

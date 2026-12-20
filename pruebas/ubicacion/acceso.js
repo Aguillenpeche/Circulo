@@ -23,9 +23,6 @@ let montada = false,
 try {
   localStorage.removeItem('prueba-geo-circulo-zona-1');
 } catch {}
-if ('serviceWorker' in navigator && window.isSecureContext) {
-  navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' }).catch(() => {});
-}
 function mensaje(estado, encabezado, detalle, medidas = '') {
   acceso.dataset.estado = estado;
   $('titulo').textContent = encabezado;

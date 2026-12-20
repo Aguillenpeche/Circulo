@@ -2,9 +2,9 @@
 // Se compila directamente desde las fuentes del Círculo. Nunca se ejecuta la
 // configuración de producción, porque esa escribe en react/ y vacía la carpeta.
 import { build } from '../../../fuente/node_modules/vite/dist/node/index.js';
-import { readFileSync, writeFileSync, readdirSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { createHash } from 'node:crypto';
+import { generarServicios } from './servicios.mjs';
 import { resolve, relative } from 'node:path';
 
 const dir = fileURLToPath(new URL('../', import.meta.url));
@@ -105,42 +105,5 @@ if (!borde || !borde.includes('display-mode: standalone')) throw Error('Revisar 
 writeFileSync(resolve(destino, 'borde-ios.css'), borde.replace(/^      /gm, '').trim() + '\n');
 writeFileSync(resolve(destino, 'borde-ios.js'), readFileSync(resolve(fuente, 'src/borde-ios.js')));
 
-// El servicio de la prueba tiene alcance, caché y lista de ficheros propios.
-const ficheros = [
-  'index.html',
-  'zona.css',
-  'acceso.js',
-  'avisos.js',
-  'notificar.js',
-  'directorio.js',
-  'centros.js',
-  'zona.js',
-  'manifest.webmanifest',
-  'simbolo.svg',
-  'icono-180.png',
-  'icono-192.png',
-  'icono-512.png',
-  ...readdirSync(destino)
-    .sort()
-    .map((f) => 'app/' + f),
-];
-const servicio = readFileSync(resolve(dir, 'desarrollo/servicio.txt'), 'utf8');
-if (
-  ficheros.every((f) => {
-    try {
-      readFileSync(resolve(dir, f));
-      return true;
-    } catch {
-      return false;
-    }
-  })
-) {
-  const huella = createHash('sha256').update(servicio);
-  for (const f of ficheros) huella.update(f).update(readFileSync(resolve(dir, f)));
-  writeFileSync(
-    resolve(dir, 'sw.js'),
-    servicio
-      .replace('__ARCHIVOS__', JSON.stringify(ficheros))
-      .replace('__VERSION__', huella.digest('hex').slice(0, 16)),
-  );
-} else throw Error('Faltan archivos de la prueba');
+// Actualizar también las dos versiones instalables tras compilar React.
+generarServicios();
