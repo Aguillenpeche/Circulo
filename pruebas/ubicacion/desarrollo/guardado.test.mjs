@@ -61,7 +61,9 @@ for (const [propuesta, ruta] of [[alta, archivo], [editar, archivo], [baja, arch
       else assert.deepEqual(JSON.parse(Buffer.from(body.content, 'base64').toString('utf8')), propuesta.despues);
       return Response.json({ content: propuesta === baja ? null : { path: ruta }, commit: { sha } });
     });
-    assert.equal((await guardarCambio(permiso, propuesta)).ruta, ruta);
+    const guardado = await guardarCambio(permiso, propuesta);
+    assert.equal(guardado.ruta, ruta);
+    assert.equal(guardado.revision, sha);
     assert.equal(n, 2);
   });
 }

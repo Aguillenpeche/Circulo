@@ -1,6 +1,6 @@
 import { posicion } from './zona.js';
 import { comprobarCentros } from './centros.js';
-import { leerConfiguracion, sigueVigente } from './directorio.js?v=7';
+import { leerConfiguracion, sigueVigente } from './directorio.js?v=8';
 import { escucharCambios } from './avisos.js';
 
 const $ = (id) => document.getElementById(id);
@@ -47,6 +47,7 @@ function detener() {
   if (!s) return;
   clearTimeout(s.plazo);
   clearTimeout(s.renovar);
+  clearTimeout(s.reintento);
   if (s.id != null) navigator.geolocation.clearWatch(s.id);
 }
 function cubrir() {
@@ -81,8 +82,8 @@ function mostrarEntrada() {
   } else if (!config.centros.length) {
     mensaje(
       'pendiente',
-      'Sin centros activos',
-      'El administrador debe activar al menos un centro para que puedas entrar.',
+      'Acceso restringido',
+      'No hay centros activos. Ahora no puedes entrar en el Círculo.',
     );
     botones('Volver a comprobar');
   } else {
@@ -126,6 +127,10 @@ function cerrar(estado = '', lectura = null) {
     soporte: [
       'Ubicación no disponible',
       'Abre el Círculo con HTTPS en un navegador que permita consultar la ubicación.',
+    ],
+    limite: [
+      'Acceso pendiente de verificar',
+      'Se han agotado temporalmente las consultas de esta red. Inténtalo más tarde.',
     ],
     formato: [
       'Configuración no válida',
@@ -179,7 +184,17 @@ function fallo(s, e) {
     botones('Comprobando ubicación…', true);
     s.plazo = setTimeout(() => {
       if (s === sesion) cerrar('error');
-    }, 5000);
+    }, 8000);
+    s.reintento = setTimeout(() => {
+      if (s !== sesion || document.hidden || !s.recuperando) return;
+      try {
+        navigator.geolocation.getCurrentPosition(
+          dato => { if (s.recuperando) recibir(s, dato); },
+          error => { if (s.recuperando && error.code === 1) fallo(s, error); },
+          opciones,
+        );
+      } catch {}
+    }, 550);
     return;
   }
   cerrar(e.code === 1 ? 'denegada' : e.code === 3 ? 'tiempo' : 'error');
@@ -187,9 +202,12 @@ function fallo(s, e) {
 function recibir(s, lectura) {
   if (s !== sesion || document.hidden) return;
   const p = posicion(lectura);
-  if (!p) return cerrar('error');
+  // El móvil puede empezar por una lectura anterior a la consulta de red.
+  // Mantener la pantalla tapada mientras se obtiene una posición reciente.
+  if (!p) return fallo(s, { code: 2 });
   if (p.fecha < s.ultima) return;
   s.recuperando = false;
+  clearTimeout(s.reintento);
   const resultado = comprobarCentros(config.centros, p);
   if (resultado.estado !== 'dentro') {
     // Una primera medida en interiores puede ser muy aproximada. No mostramos
@@ -271,7 +289,6 @@ function programar(turno, transcurrido = 0) {
   clearTimeout(renovarConfig);
   renovarConfig = setTimeout(async () => {
     if (turno !== generacion || document.hidden) return;
-    if (!sesion && config.activa && !config.centros.length) return actualizar();
     const inicio = Date.now();
     let vigente = false;
     try { vigente = await sigueVigente(config); } catch {}
@@ -295,11 +312,11 @@ async function actualizar({ entrar = false } = {}) {
   const turno = generacion;
   let actual;
   try {
-    actual = await leerConfiguracion();
+    actual = await leerConfiguracion({ anterior: config });
   } catch (error) {
     if (turno !== generacion || document.hidden) return;
     config = null;
-    return cerrar(error.message === 'formato' ? 'formato' : 'red');
+    return cerrar(['formato', 'limite'].includes(error.message) ? error.message : 'red');
   }
   if (turno !== generacion || document.hidden) return;
   config = actual;

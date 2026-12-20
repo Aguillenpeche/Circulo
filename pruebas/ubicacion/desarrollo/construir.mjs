@@ -111,6 +111,7 @@ const ficheros = [
   'zona.css',
   'acceso.js',
   'avisos.js',
+  'notificar.js',
   'directorio.js',
   'centros.js',
   'zona.js',

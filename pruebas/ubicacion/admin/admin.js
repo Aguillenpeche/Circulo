@@ -1,10 +1,10 @@
 import { posicion, numero } from '../zona.js';
 import { validarCentro, serializarCentro, nuevoId } from '../centros.js';
-import { leerConfiguracion, validar } from '../directorio.js?v=7';
+import { leerConfiguracion, validar } from '../directorio.js?v=8';
 import { prepararCambio, describir } from './cambios.js';
-import { guardarCambio, leerAdministracion, validarPermiso } from './github.js?v=6';
+import { guardarCambio, leerAdministracion, validarPermiso } from './github.js?v=8';
 import { guardarPermiso, conPermiso, olvidarPermiso } from './permiso.js';
-import { avisarCambio } from '../avisos.js';
+import { avisarCambio } from '../notificar.js?v=8';
 
 const $ = (id) => document.getElementById(id);
 const radios = [...document.querySelectorAll('[data-radio]')];
@@ -432,7 +432,7 @@ async function guardar(origen) {
     cambio.accion === 'borrar' ? 'Borrando…' : 'Guardando…');
   try {
     const guardado = await conPermiso((valor) => guardarCambio(valor, cambio));
-    avisarCambio();
+    const avisoRemoto = avisarCambio(guardado.revision);
     if (guardado.id === null) general.activa = guardado.despues.activa;
     else {
       general.centros = general.centros.filter((c) => c.id !== guardado.id);
@@ -441,6 +441,11 @@ async function guardar(origen) {
     const mensaje = guardado.accion === 'borrar' ? 'Centro eliminado.'
       : guardado.id === null ? 'Acceso actualizado.' : 'Centro guardado.';
     inicio(mensaje);
+    const op = operacion;
+    avisoRemoto.then(confirmado => {
+      if (!confirmado && operacion === op)
+        decir('avisoGuardado', mensaje + ' No se ha podido confirmar el aviso inmediato. Al volver a entrar se comprobará el cambio.', true);
+    });
   } catch (e) {
     if (['permiso', 'escritura', 'pendiente', 'almacen'].includes(e.message)) {
       conectado = false;

@@ -104,5 +104,5 @@ export async function guardarCambio(permiso, propuesta) {
   const respuesta = await consultar(permiso, cambio.ruta, borrar ? 'DELETE' : 'PUT', solicitud);
   if (!/^[0-9a-f]{40}$/.test(respuesta?.commit?.sha) ||
       (borrar ? respuesta.content !== null : respuesta.content?.path !== cambio.ruta)) throw Error('incierto');
-  return cambio;
+  return { ...cambio, revision: respuesta.commit.sha };
 }
