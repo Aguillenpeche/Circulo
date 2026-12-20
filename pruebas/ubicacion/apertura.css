@@ -1,0 +1,36 @@
+/* Apertura común. El símbolo se desvanece en su sitio antes de aparecer en la cabecera. */
+#apertura[hidden], #apertura [hidden] { display:none !important }
+#apertura {
+  --sello-color:#2f5584; --sello-oro:#c99a3e;
+  position:fixed; inset:0; z-index:100000; display:block; margin:0; padding:0;
+  background:#fff; color:#13243a; touch-action:none; user-select:none;
+  -webkit-user-select:none; -webkit-touch-callout:none; text-align:center;
+}
+#apertura[data-aspecto=claro] { background:#f7f3ea; color:#28241e }
+#apertura[data-aspecto=noche] {
+  --sello-color:#a3c0e8; --sello-oro:#e6bd6a;
+  background:#0e1a2b; color:#f4eee2; color-scheme:dark;
+}
+#apertura .identidad-inicial {
+  height:clamp(85%,var(--alto-inicial,100%),115%); display:grid;
+  place-content:center; justify-items:center; gap:18px;
+}
+#apertura svg {
+  display:block; color:var(--sello-color); width:min(31vmin,155px);
+  height:min(31vmin,155px); max-width:none;
+}
+#apertura .nombre-inicial {
+  font:800 min(8.05vmin,44px)/1.12 var(--fu,Manrope,system-ui,sans-serif);
+  letter-spacing:-.035em; white-space:nowrap; text-transform:none;
+}
+#apertura b { color:var(--sello-color); font:inherit; letter-spacing:inherit }
+#apertura small { display:block; color:var(--sello-color); margin-top:8px; font:650 min(4.8vmin,22px)/1.2 var(--fu,Manrope,system-ui,sans-serif); letter-spacing:-.02em }
+
+#apertura a { color:inherit; font:650 16px/1.3 system-ui,sans-serif; padding:12px; touch-action:manipulation }
+html[data-abriendo] :is(.marca) { opacity:0 !important; pointer-events:none; animation:none !important }
+@media (prefers-reduced-motion:no-preference) {
+  @keyframes apagar-identidad { to { opacity:0 } }
+  #apertura.salida .identidad-inicial { animation:apagar-identidad 150ms ease-out both }
+  #apertura.salida { opacity:0; transition:opacity 235ms ease-in-out 50ms; pointer-events:none }
+  html[data-mostrando] :is(.marca) { transition:opacity 190ms ease-out }
+}

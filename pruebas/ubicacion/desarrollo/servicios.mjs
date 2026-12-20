@@ -8,6 +8,7 @@ import { resolve } from 'node:path';
 const dir = fileURLToPath(new URL('../', import.meta.url));
 // Lista cerrada de recursos públicos del programa. Los datos se consultan siempre en la red.
 const comunes = [
+  'apertura.js', 'apertura.css',
   'actualizaciones.js', 'actualizaciones.css', 'zona.css', 'avisos.js', 'notificar.js',
   'directorio.js', 'centros.js', 'zona.js',
 ];

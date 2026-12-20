@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="es" data-tema="blanco">
+<html lang="es" data-apertura-panel="1" data-tema="blanco">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -25,8 +25,20 @@
   <script type="module" src="./admin.js?v=8"></script>
   <link rel="stylesheet" href="../actualizaciones.css">
   <script type="module" src="../actualizaciones.js"></script>
+  <link rel="stylesheet" href="../apertura.css">
 </head>
 <body>
+  <div id="apertura" hidden role="status" aria-label="Abriendo">
+  <div class="identidad-inicial">
+    <svg xmlns="http://www.w3.org/2000/svg" width="224" height="224" viewBox="0 0 100 100">
+  <circle cx="50" cy="50" r="38" fill="none" stroke="var(--sello-oro)" stroke-width="9"/>
+  <path d="M50 31v40M38 45h24" fill="none" stroke="var(--sello-color)" stroke-width="8.5" stroke-linecap="round"/>
+</svg>
+    <div class="nombre-inicial">Círculo <b>de estudios</b><small>Administración</small></div>
+    <a hidden href="" class="reintento-inicial">Volver a intentar</a>
+  </div>
+</div>
+  <script src="../apertura.js"></script>
   <div id="color-estado" aria-hidden="true"></div>
   <div id="acceso">
     <div class="barra"><div>

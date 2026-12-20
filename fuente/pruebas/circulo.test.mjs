@@ -10,14 +10,15 @@ const png = (f) => {
 
 test('Cada pantalla de iPhone y iPad tiene su imagen de arranque con el tamaño exacto', () => {
   const html = leer('index.html');
-  const enlaces = [...html.matchAll(/<link rel="apple-touch-startup-image" media="([^"]+)" href="([^"]+)">/g)];
-  assert.equal(enlaces.length, 46);
-  assert.ok(html.indexOf('apple-touch-startup-image') < html.indexOf('</head>'));
+  assert.doesNotMatch(html, /apple-touch-startup-image/);
   assert.match(html, /<meta name="apple-mobile-web-app-capable" content="yes"/);
-  for (const [, media, href] of enlaces) {
-    const [, w, h, e, o] = media.match(/device-width:(\d+)px\) and \(device-height:(\d+)px\) and \(-webkit-device-pixel-ratio:(\d)\) and \(orientation:(\w+)/);
-    const esperado = o === 'portrait' ? [w * e, h * e] : [h * e, w * e];
-    assert.deepEqual(png(href), esperado, href);
+  const pantallas = JSON.parse(readFileSync('scripts/pantallas.json', 'utf8'));
+  assert.equal(pantallas.length, 23);
+  for (const [w, h, escala] of pantallas) {
+    for (const [a,b] of [[w,h],[h,w]]) {
+      const imagen = 'arranque-blanco-' + a * escala + 'x' + b * escala + '.png';
+      assert.deepEqual(png(imagen), [a * escala, b * escala]);
+    }
   }
   for (const [w, h] of [[1179, 2556], [1206, 2622], [1320, 2868], [1260, 2736], [1125, 2436]])
     assert.ok(existsSync(new URL(`arranque-blanco-${w}x${h}.png`, out)));
@@ -25,10 +26,12 @@ test('Cada pantalla de iPhone y iPad tiene su imagen de arranque con el tamaño 
 
 test('El logotipo se pinta antes de que cargue la app y el icono es blanco', () => {
   const html = leer('index.html');
-  assert.match(html, /<div id="marca-inicial"><svg/);
+  assert.match(html, /<div id="apertura"/);
   assert.match(html, /rel="apple-touch-icon" sizes="180x180" href="azul-180.png"/);
-  const imagen = readFileSync(new URL('../simbolo.svg', out)).toString('base64');
-  assert.ok(html.includes('data:image/svg+xml;base64,' + imagen));
+  assert.match(html, /prefers-color-scheme: dark/);
+  assert.match(html, /apagar-identidad 150ms/);
+  assert.match(html, /<circle cx="50" cy="50" r="38"/);
+  assert.ok(html.indexOf('id="apertura"') < html.indexOf('id="root"'));
   for (const n of [180, 192, 512]) {
     assert.deepEqual(png(`azul-${n}.png`), [n, n]);
     assert.deepEqual(readFileSync(new URL(`azul-${n}.png`, out)), readFileSync(new URL(`../icono-circulo-${n}.png`, out)));
