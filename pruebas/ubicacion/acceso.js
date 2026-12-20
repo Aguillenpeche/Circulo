@@ -14,8 +14,7 @@ let sesion = null,
   config = null,
   generacion = 0,
   renovarConfig = 0;
-let reanudar = false,
-  montada = false,
+let montada = false,
   desplazamiento = 0,
   tituloAnterior = '',
   bloqueada = false;
@@ -97,7 +96,6 @@ function mostrarEntrada() {
 }
 function cerrar(estado = '', lectura = null) {
   invalidar();
-  reanudar = false;
   mostrarEntrada();
   const datos =
     lectura && Number.isFinite(lectura.distancia)
@@ -299,16 +297,17 @@ function programar(turno, transcurrido = 0) {
 }
 function revisarAcceso() {
   if (document.hidden || suspendida) return;
-  const entrar = !bloqueada && !!sesion;
   // Ocultar antes de iniciar la lectura, incluso si la red tarda en contestar.
-  actualizar({ entrar });
+  actualizar();
 }
-async function actualizar({ entrar = false } = {}) {
-  if (document.hidden) return;
-  invalidar();
-  reanudar = false;
+function mostrarConsulta() {
   mensaje('consulta', 'Acceso al Círculo', 'Comprobando el acceso…');
   botones('Comprobando…', true);
+}
+async function actualizar() {
+  if (document.hidden || suspendida) return;
+  invalidar();
+  mostrarConsulta();
   const turno = generacion;
   let actual;
   try {
@@ -321,17 +320,10 @@ async function actualizar({ entrar = false } = {}) {
   if (turno !== generacion || document.hidden) return;
   config = actual;
   document.documentElement.dataset.restriccion = config.activa ? 'activa' : 'abierta';
-  mostrarEntrada();
-  if (!bloqueada && (!config.activa || config.centros.length)) {
-    if (entrar || !config.activa) comprobarAhora();
-    else if (navigator.permissions?.query) {
-      // No forzar el diálogo al abrir el enlace por primera vez.
-      try {
-        const permiso = await navigator.permissions.query({ name: 'geolocation' });
-        if (turno === generacion && !document.hidden && permiso.state === 'granted') comprobarAhora();
-      } catch {}
-    }
-  }
+  // El navegador pide permiso al iniciar la localización si aún lo necesita.
+  // Respetar siempre una cancelación o un bloqueo manual.
+  if (bloqueada || (config.activa && !config.centros.length)) mostrarEntrada();
+  else comprobarAhora();
   if (turno === generacion && !document.hidden) programar(turno);
 }
 formulario.addEventListener('submit', (e) => {
@@ -339,7 +331,7 @@ formulario.addEventListener('submit', (e) => {
   if (sesion || $('entrar').disabled) return;
   if (acceso.dataset.estado === 'carga') return location.reload();
   bloqueada = false;
-  actualizar({ entrar: true });
+  actualizar();
 });
 function bloquear() {
   bloqueada = true;
@@ -351,14 +343,14 @@ let suspendida = false;
 function suspender() {
   if (suspendida) return;
   suspendida = true;
-  reanudar = !app.hidden;
   invalidar();
-  mostrarEntrada();
+  if (bloqueada) mostrarEntrada();
+  else mostrarConsulta();
 }
 function volver() {
   if (document.hidden || !suspendida) return;
   suspendida = false;
-  actualizar({ entrar: reanudar });
+  actualizar();
 }
 document.addEventListener('visibilitychange', () => (document.hidden ? suspender() : volver()));
 window.addEventListener('pagehide', suspender);
