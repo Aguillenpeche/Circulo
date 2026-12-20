@@ -6,6 +6,7 @@ import { escucharCambios } from './avisos.js';
 const $ = (id) => document.getElementById(id);
 const app = $('root'),
   acceso = $('acceso'),
+  reanudando = $('reanudando'),
   formulario = $('formulario');
 const opciones = { enableHighAccuracy: true, maximumAge: 0, timeout: 12000 };
 const intervaloPosicion = 30000;
@@ -19,6 +20,7 @@ let sesion = null,
 let montada = false,
   desplazamiento = 0,
   tituloAnterior = '',
+  edicion = null,
   bloqueada = false;
 
 // No usar nunca la zona de la primera maqueta, ni siquiera si se pierde la red.
@@ -52,10 +54,17 @@ function cubrir() {
   if (!app.hidden) {
     desplazamiento = window.scrollY;
     tituloAnterior = document.title;
-    if (app.contains(document.activeElement)) document.activeElement.blur();
+    const foco = document.activeElement;
+    if (app.contains(foco)) {
+      if (foco.matches('textarea')) {
+        edicion = { foco, inicio: foco.selectionStart, fin: foco.selectionEnd, ruta: location.hash };
+      }
+      foco.blur();
+    }
+    // Impedir la lectura y la interacción desde el instante de salir.
+    // El formulario permanece oculto hasta que haya que pedir acceso de nuevo.
     app.inert = true;
     app.hidden = true;
-    acceso.hidden = false;
     window.scrollTo(0, 0);
   }
   document.title = titulo;
@@ -67,6 +76,9 @@ function invalidar() {
   cubrir();
 }
 function mostrarEntrada() {
+  edicion = null;
+  reanudando.hidden = true;
+  acceso.hidden = false;
   if (!config) {
     mensaje(
       'red',
@@ -148,7 +160,8 @@ async function abrir(s) {
     const modulo = montada ? null : await import('./app/circulo.js');
     if (s !== sesion || document.hidden || s.recuperando || !app.hidden) return;
     if (config.activa && Date.now() - s.ultima > 15000) return cerrar('tiempo');
-    acceso.hidden = true;
+    reanudando.hidden = true;
+    if (!acceso.hidden) acceso.hidden = true;
     app.hidden = false;
     app.inert = false;
     if (!montada) {
@@ -156,6 +169,12 @@ async function abrir(s) {
       montada = true;
     } else {
       document.title = tituloAnterior || titulo;
+      const nota = edicion;
+      edicion = null;
+      if (nota && nota.ruta === location.hash && app.contains(nota.foco)) {
+        nota.foco.focus({ preventScroll: true });
+        nota.foco.setSelectionRange(nota.inicio, nota.fin);
+      }
       window.scrollTo(0, desplazamiento);
     }
   } catch {
@@ -314,6 +333,10 @@ function conservaAcceso(actual, s) {
     c.radioMetros === centro.radioMetros && c.nombre === centro.nombre);
 }
 function mostrarConsulta() {
+  if (acceso.hidden) {
+    reanudando.hidden = suspendida || document.hidden;
+    return;
+  }
   mensaje('consulta', 'Acceso al Círculo', 'Comprobando el acceso…');
   botones('Comprobando…', true);
 }
@@ -373,6 +396,7 @@ function bloquear() {
   cerrar();
 }
 $('cancelar').onclick = bloquear;
+$('cancelar-vuelta').onclick = bloquear;
 window.addEventListener('zona-cerrar', bloquear);
 let suspendida = false;
 function suspender() {
@@ -391,7 +415,7 @@ document.addEventListener('visibilitychange', () => (document.hidden ? suspender
 window.addEventListener('pagehide', suspender);
 window.addEventListener('pageshow', (e) => {
   if (suspendida) volver();
-  else if (e.persisted) actualizar();
+  else if (e.persisted && !app.hidden) actualizar();
 });
 // Recuperar el foco con la página visible no es volver de segundo plano.
 // En primer plano ya se vigilan tanto la posición como los cambios de acceso.
@@ -399,7 +423,7 @@ window.addEventListener('focus', volver);
 escucharCambios(() => actualizar());
 window.addEventListener('offline', () => {
   config = null;
-  cerrar('red');
+  if (!suspendida && !document.hidden) cerrar('red');
 });
 window.addEventListener('online', () => {
   if (!document.hidden && !sesion) actualizar();

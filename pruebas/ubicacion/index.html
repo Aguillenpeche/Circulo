@@ -29,6 +29,37 @@
   <link rel="stylesheet" href="./actualizaciones.css">
   <script type="module" src="./actualizaciones.js"></script>
   <link rel="stylesheet" href="./apertura.css">
+  <style>
+    #reanudando {
+      position: fixed;
+      inset: 0;
+      display: grid;
+      place-items: center;
+      background: var(--bg);
+    }
+    #reanudando span {
+      width: 24px;
+      height: 24px;
+      border: 2px solid var(--line);
+      border-top-color: var(--gold);
+      border-radius: 50%;
+      animation: demora-vuelta .55s step-end, esperar .85s linear infinite;
+    }
+    #cancelar-vuelta {
+      position: absolute;
+      top: calc(50% + 24px);
+      padding: 12px 20px;
+      background: transparent;
+      color: var(--soft);
+      font: 650 16px/1.35 Manrope, system-ui, sans-serif;
+      border: 0;
+      animation: demora-vuelta 3s step-end;
+    }
+    @keyframes demora-vuelta { from { visibility: hidden } to { visibility: visible } }
+    @media (prefers-reduced-motion: reduce) {
+      #reanudando span { animation: demora-vuelta .55s step-end }
+    }
+  </style>
 </head>
 <body>
   <div id="apertura" hidden role="status" aria-label="Abriendo">
@@ -82,7 +113,11 @@
       </div>
     </div>
   </div>
+  <div id="reanudando" hidden>
+    <span role="status" aria-label="Comprobando el acceso"></span>
+    <button id="cancelar-vuelta" type="button">Cancelar</button>
+  </div>
   <div id="root" hidden inert></div>
-  <script type="module" src="./acceso.js?v=11"></script>
+  <script type="module" src="./acceso.js?v=12"></script>
 </body>
 </html>
