@@ -47,12 +47,14 @@ test('Administración tiene acceso directo e iconos propios, independientes de C
   assert.match(admin, /rel="apple-touch-icon" sizes="180x180"/);
   for (const lado of [32, 180, 192, 512]) {
     const { src } = iconos.find(i => i.sizes === lado + 'x' + lado);
-    assert.equal(new URL(src, ruta).href, panel + 'admin-' + lado + '.png');
-    const png = readFileSync(new URL('../admin/' + src, import.meta.url));
+    const archivo = src.split('?')[0];
+    assert.equal(new URL(archivo, ruta).href, panel + 'admin-' + lado + '.png');
+    const png = readFileSync(new URL('../admin/' + archivo, import.meta.url));
     assert.equal(png.toString('hex', 0, 8), '89504e470d0a1a0a');
     assert.equal(png.readUInt32BE(16), lado);
     assert.equal(png.readUInt32BE(20), lado);
-    assert.ok(servicio.includes('"' + src.slice(2) + '"'));
+    assert.equal(png[25], 6, 'El icono de Administración debe incluir transparencia RGBA');
+    assert.ok(servicio.includes('"' + archivo.slice(2) + '"'));
     if (lado === 180) assert.ok(admin.includes('<img src="' + src + '"'));
   }
 });

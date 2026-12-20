@@ -1,5 +1,6 @@
 #acceso .barra .marca img {
-  border-radius: 22%;
+  background: transparent;
+  transform: scale(1.25);
   filter: none;
 }
 .admin {
