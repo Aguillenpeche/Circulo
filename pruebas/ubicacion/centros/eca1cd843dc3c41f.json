@@ -2,7 +2,7 @@
   "version": 1,
   "id": "eca1cd843dc3c41f",
   "nombre": "Andel",
-  "activo": false,
+  "activo": true,
   "latitud": 40.192348,
   "longitud": -3.841866,
   "radioMetros": 25
