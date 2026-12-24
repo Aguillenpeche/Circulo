@@ -69,7 +69,7 @@ test('Entrada y administración leen el directorio sin permisos de escritura', a
         [{path: dir + 'ubicacion.json'}, ...indice].map(f => ({path:f.path, type:'blob', mode:'100644'}))});
     }
     assert.equal(u.hostname, 'raw.githubusercontent.com');
-    assert.ok(u.pathname.startsWith('/Aguillenpeche/Circulo/' + '2'.repeat(40) + '/' + dir));
+    assert.ok(u.pathname.startsWith('/Antonio-Guillen-Peche/Circulo/' + '2'.repeat(40) + '/' + dir));
     if (u.pathname.endsWith('/ubicacion.json')) return Response.json({version:2, activa});
     if (u.pathname.endsWith('/' + fichero(a.id))) return Response.json(a);
     if (u.pathname.endsWith('/' + fichero(b.id)))
@@ -149,7 +149,7 @@ test('Al volver se vuelve a consultar main y nunca se mezclan las fichas de dos 
       return Response.json({sha,truncated:false,tree:
         [{path:dir+'ubicacion.json'}, archivo(a)].map(f=>({path:f.path,type:'blob',mode:'100644'}))});
     }
-    assert.ok(u.pathname.startsWith('/Aguillenpeche/Circulo/'+sha+'/'+dir));
+    assert.ok(u.pathname.startsWith('/Antonio-Guillen-Peche/Circulo/'+sha+'/'+dir));
     if(u.pathname.endsWith('ubicacion.json')) return Response.json({version:2,activa:n>2});
     return Response.json({...a, activo:n===3});
   });
