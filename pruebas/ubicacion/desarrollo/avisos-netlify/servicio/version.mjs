@@ -1,7 +1,7 @@
 // Un solo valor público y ningún dato de las fichas. GitHub decide cuál es
 // la revisión de main. Un visitante no puede elegir el valor almacenado.
-const permitido = 'https://aguillenpeche.github.io';
-const referencia = 'https://api.github.com/repos/Aguillenpeche/Circulo/git/ref/heads/main';
+const permitido = 'https://antonio-guillen-peche.github.io';
+const referencia = 'https://api.github.com/repos/Antonio-Guillen-Peche/Circulo/git/ref/heads/main';
 const valida = id => typeof id === 'string' && /^[a-f0-9]{40}$/.test(id);
 const cabeceras = {
   'Access-Control-Allow-Origin': permitido,
