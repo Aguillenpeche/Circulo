@@ -1,6 +1,6 @@
 import { posicion } from './zona.js';
 import { comprobarCentros } from './centros.js';
-import { leerConfiguracion, sigueVigente } from './directorio.js?v=8';
+import { leerConfiguracion, sigueVigente } from './directorio.js?v=9';
 import { escucharCambios } from './avisos.js';
 
 const $ = (id) => document.getElementById(id);

@@ -3,8 +3,8 @@ import { fichero, idValido, validarCentro } from './centros.js';
 
 const base = 'pruebas/ubicacion/';
 const carpeta = base + 'centros';
-const api = 'https://api.github.com/repos/Aguillenpeche/Circulo/';
-const repositorio = 'https://raw.githubusercontent.com/Aguillenpeche/Circulo/';
+const api = 'https://api.github.com/repos/Antonio-Guillen-Peche/Circulo/';
+const repositorio = 'https://raw.githubusercontent.com/Antonio-Guillen-Peche/Circulo/';
 let ultimaMarca, avisoPrevio;
 let proximaMarca = 0;
 let proximoContraste = 0;

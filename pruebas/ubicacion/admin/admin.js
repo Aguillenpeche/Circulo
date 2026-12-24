@@ -1,8 +1,8 @@
 import { posicion, numero } from '../zona.js';
 import { validarCentro, serializarCentro, nuevoId } from '../centros.js';
-import { leerConfiguracion, validar } from '../directorio.js?v=8';
+import { leerConfiguracion, validar } from '../directorio.js?v=9';
 import { prepararCambio, describir } from './cambios.js';
-import { guardarCambio, leerAdministracion, validarPermiso } from './github.js?v=8';
+import { guardarCambio, leerAdministracion, validarPermiso } from './github.js?v=9';
 import { guardarPermiso, conPermiso, olvidarPermiso } from './permiso.js';
 import { avisarCambio } from '../notificar.js?v=8';
 

@@ -15,7 +15,7 @@ const editar = { ...alta, accion: 'editar', antes: centro, despues: ajustado };
 const baja = { ...alta, accion: 'borrar', antes: centro, despues: null };
 const global = { accion: 'acceso', id: null, antes: acceso, despues: { ...acceso, activa: false } };
 const permiso = 'dato-ficticio-de-test';
-const api = 'https://api.github.com/repos/Aguillenpeche/Circulo';
+const api = 'https://api.github.com/repos/Antonio-Guillen-Peche/Circulo';
 const dir = 'pruebas/ubicacion/';
 const archivo = dir + 'centros/' + centro.id + '.json';
 const ajuste = dir + 'ubicacion.json';
@@ -72,7 +72,7 @@ test('La lista de administración se lee de main junto con las fichas y la restr
   t.mock.method(globalThis, 'fetch', async (url, op) => {
     assert.equal(op.method, 'GET');
     assert.equal(op.headers.Authorization, 'Bearer ' + permiso);
-    if (url === api) return Response.json({full_name:'Aguillenpeche/Circulo',permissions:{push:true}});
+    if (url === api) return Response.json({full_name:'Antonio-Guillen-Peche/Circulo',permissions:{push:true}});
     assert.ok(url.endsWith('?ref=main'));
     if (url.includes(ajuste)) return fichero(ajuste, acceso);
     if (url.includes(archivo)) return fichero(archivo, centro);
