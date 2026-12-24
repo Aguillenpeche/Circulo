@@ -2,7 +2,7 @@ import { fichero, validarCentro } from '../centros.js';
 import { validar, identificar } from '../directorio.js';
 import { prepararCambio } from './cambios.js';
 
-const repositorio = 'Aguillenpeche/Circulo';
+const repositorio = 'Antonio-Guillen-Peche/Circulo';
 const api = 'https://api.github.com/repos/' + repositorio;
 const prefijo = 'pruebas/ubicacion/';
 const directorio = prefijo + 'centros';
