@@ -1,6 +1,6 @@
 // Las dos versiones de Círculo leen el mismo leccionario diario que el Misal.
 // La petición es fija. No incluye fechas elegidas, notas ni datos del usuario.
-const fuente = 'https://aguillenpeche.github.io/MisalRomano/lecturas.json';
+const fuente = '/MisalRomano/lecturas.json';
 const clave = 'circulo-evangelios-1';
 const limite = 60;
 
