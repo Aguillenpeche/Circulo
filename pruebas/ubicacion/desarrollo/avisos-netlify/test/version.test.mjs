@@ -1,12 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {responder} from '../servicio/version.mjs';
-const origin='https://aguillenpeche.github.io';
+const origin='https://antonio-guillen-peche.github.io';
 const sitio='https://circulo-avisos-agp.netlify.app/api/version';
 const pedido=(method='GET',headers={origin},body=undefined)=>new Request(sitio,{method,headers,body});
 const id='a'.repeat(40);
 const git = async (url,opt) => {
-  assert.match(url,/^https:\/\/api\.github\.com\/repos\/Aguillenpeche\/Circulo\/git\/ref\/heads\/main\?v=\d+$/);
+  assert.match(url,/^https:\/\/api\.github\.com\/repos\/Antonio-Guillen-Peche\/Circulo\/git\/ref\/heads\/main\?v=\d+$/);
   assert.equal(opt.credentials,'omit');
   assert.equal(opt.headers.Authorization,undefined);
   assert.equal(opt.body,undefined);
