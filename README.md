@@ -2,13 +2,13 @@
 
 App web para seguir el guion del Círculo de estudios en el móvil, con las ocho partes paso a paso.
 
-[Abrir la app](https://aguillenpeche.github.io/Circulo/react/) · [Versión anterior](https://aguillenpeche.github.io/Circulo/)
+[Abrir la app](https://antonio-guillen-peche.github.io/Circulo/react/) · [Versión anterior](https://antonio-guillen-peche.github.io/Circulo/)
 
 ## Qué incluye
 
 - **Las ocho partes**, una por pantalla: invocación al Espíritu Santo, comentario del Evangelio, lectura del plan de vida, comentario de una Norma o Costumbre, examen, lectura o charla, charla sobre asuntos de la Obra y Preces.
 - **Postura marcada** en cada parte (de rodillas, de pie).
-- **Evangelio del día** en la [parte II](https://aguillenpeche.github.io/Circulo/react/#parte-2). Se abre completo, con la cita y la fecha. Toca la cita para plegar el texto y escribir en **Mis notas**. Las notas de preparación siguen en un apartado independiente.
+- **Evangelio del día** en la [parte II](https://antonio-guillen-peche.github.io/Circulo/react/#parte-2). Se abre completo, con la cita y la fecha. Toca la cita para plegar el texto y escribir en **Mis notas**. Las notas de preparación siguen en un apartado independiente.
 - **Examen** con las preguntas de [examen.json](examen.json), el Adiutorium, el Confíteor y el acto penitencial.
 - **Confíteor** según dirija o no un sacerdote, con la forma «tibi, pater / te, pater» para los asistentes.
 - **Preparar el Círculo**: notas para las partes II, IV, VI y VII, preguntas del examen que se omiten y comentarios a cada pregunta. Se guarda solo en el móvil de quien prepara.
@@ -17,7 +17,7 @@ App web para seguir el guion del Círculo de estudios en el móvil, con las ocho
 
 ## Cambiar las preguntas del examen
 
-En **Preparar → [Gestionar preguntas](https://aguillenpeche.github.io/Circulo/react/#preguntas)**, busca por número o texto, elige una pregunta o pulsa **Añadir pregunta**. Edita el texto y su posición y pulsa **Guardar pregunta**. Para eliminarla, pulsa **Borrar pregunta** y confirma.
+En **Preparar → [Gestionar preguntas](https://antonio-guillen-peche.github.io/Circulo/react/#preguntas)**, busca por número o texto, elige una pregunta o pulsa **Añadir pregunta**. Edita el texto y su posición y pulsa **Guardar pregunta**. Para eliminarla, pulsa **Borrar pregunta** y confirma.
 
 Los cambios se guardan en la instalación que utilizas, incluso sin conexión. Puedes personalizar el examen sin identificarte. Al cambiar el orden, cada pregunta conserva sus comentarios y omisiones. Los demás dispositivos mantienen su propio examen.
 
@@ -34,7 +34,7 @@ Cuando hay una versión nueva lista, al abrir la app o volver a ella puedes eleg
 
 ## Texto
 
-El Evangelio se toma de las [lecturas del Misal](https://aguillenpeche.github.io/MisalRomano/lecturas.json) para la fecha del Círculo. Se usa **Misa de cada día** y, si falta el pasaje, **Ciudad Redonda**. Leccionario © Conferencia Episcopal Española.
+El Evangelio se toma de las [lecturas del Misal](https://antonio-guillen-peche.github.io/MisalRomano/lecturas.json) para la fecha del Círculo. Se usa **Misa de cada día** y, si falta el pasaje, **Ciudad Redonda**. Leccionario © Conferencia Episcopal Española.
 
 La app conserva en el dispositivo hasta 60 fechas descargadas para leerlas sin conexión. Si eliges una fecha sin lectura disponible, puedes seguir consultando y escribiendo tus notas. La consulta del leccionario no envía notas ni fechas seleccionadas.
 

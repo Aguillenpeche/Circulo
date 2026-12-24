@@ -24,7 +24,9 @@ test('Guarda cada día por separado y no envía ni reemplaza las notas', async (
   } });
   t.after(() => clave ? Object.defineProperty(globalThis, 'localStorage', clave) : delete globalThis.localStorage);
   t.mock.method(globalThis, 'fetch', async (url, opts) => {
-    assert.equal(url, 'https://aguillenpeche.github.io/MisalRomano/lecturas.json');
+    assert.equal(url, '/MisalRomano/lecturas.json');
+    assert.equal(new URL(url, 'https://antonio-guillen-peche.github.io/Circulo/react/').origin,
+      'https://antonio-guillen-peche.github.io');
     assert.equal(opts.credentials, 'omit');
     assert.equal(opts.referrerPolicy, 'no-referrer');
     assert.equal(opts.body, undefined);
